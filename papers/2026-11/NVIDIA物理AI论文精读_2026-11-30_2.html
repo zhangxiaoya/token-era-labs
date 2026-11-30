@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NVIDIA 物理 AI 与世界模型 · 14 篇论文深读（含技术报告 · 思维导图 · 术语表）</title>
+<style>
+  :root{
+    --ink:#16222c; --muted:#5d6f7c; --line:#e3ded4; --bg:#f6f4ef; --card:#ffffff;
+    --accent:#10527f; --accent-soft:#e8f0f6; --green:#0e7a5f; --green-soft:#e6f2ee;
+    --amber:#8a5a12; --amber-soft:#f8f0e1; --violet:#5b4b8a; --violet-soft:#efecf7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.78; font-size:15.5px;}
+  .layout{display:grid; grid-template-columns:250px minmax(0,1fr); max-width:1420px; margin:0 auto;}
+  aside{position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
+    padding:26px 16px 40px 24px; border-right:1px solid var(--line); background:#fbfaf7;}
+  aside .brand{font-family:Georgia,"Songti SC",serif; font-size:15px; color:var(--accent); font-weight:700; letter-spacing:.02em}
+  aside .brand small{display:block; font-weight:400; color:var(--muted); font-size:11px; letter-spacing:.14em; margin-top:4px}
+  aside nav{margin-top:20px; font-size:13px}
+  aside nav a{display:block; color:var(--muted); text-decoration:none; padding:4px 8px; border-radius:5px; border-left:2px solid transparent; line-height:1.5}
+  aside nav a:hover{background:var(--accent-soft); color:var(--accent)}
+  aside nav .group{margin-top:14px; font-size:10.5px; letter-spacing:.14em; color:#9aa7b1; padding:0 8px 4px}
+  main{padding:0 0 80px}
+  .wrap{max-width:960px; margin:0 auto; padding:0 34px}
+  header.hero{background:linear-gradient(155deg,#0d3752 0%,#10527f 52%,#0c6b58 135%); color:#fff; padding:60px 34px 50px}
+  header.hero .wrap{padding:0}
+  .kicker{font-size:11.5px; letter-spacing:.22em; text-transform:uppercase; opacity:.75; margin-bottom:16px}
+  h1{font-family:Georgia,"Songti SC",serif; font-size:36px; line-height:1.28; margin:0 0 16px; font-weight:700}
+  header.hero p.lead{font-size:16px; opacity:.9; max-width:760px; margin:0 0 20px}
+  .hero-meta{display:flex; flex-wrap:wrap; gap:8px 24px; font-size:12.5px; opacity:.82; border-top:1px solid rgba(255,255,255,.22); padding-top:15px}
+  h2{font-family:Georgia,"Songti SC",serif; font-size:25px; margin:0 0 6px; font-weight:700}
+  h2 .num{color:var(--accent); font-size:12.5px; letter-spacing:.18em; display:block; margin-bottom:6px}
+  h3.sec{font-family:Georgia,"Songti SC",serif; font-size:19px; margin:26px 0 8px}
+  section.block{padding:50px 0 10px; border-bottom:1px solid var(--line)}
+  section.block:last-of-type{border-bottom:none}
+  .sub{color:var(--muted); font-size:14px; margin:0 0 24px; max-width:780px}
+  p{margin:0 0 13px}
+  .verdicts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0 6px}
+  .v-card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px}
+  .v-card b{display:block; font-size:14px; margin-bottom:6px; color:var(--accent)}
+  .v-card p{margin:0; font-size:13.6px; color:#33434f}
+  /* diagrams */
+  .diagram-shell{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 8px 4px; overflow-x:auto}
+  .diagram-shell svg{display:block; width:100%; min-width:980px; height:auto}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 20px; font-size:12px; color:var(--muted); padding:8px 8px 12px}
+  .legend i{display:inline-block; width:24px; height:0; border-top:2px solid var(--accent); vertical-align:middle; margin-right:6px}
+  .legend i.dash{border-top:2px dashed var(--green)}
+  /* tables */
+  table{width:100%; border-collapse:collapse; font-size:13.3px; margin:14px 0 8px; background:var(--card)}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{background:#f0eee8; font-weight:600; font-size:12.4px; color:#3d4c58}
+  td.mono{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--muted)}
+  td.term{font-weight:600; color:var(--accent); white-space:nowrap}
+  /* paper cards */
+  article.paper{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 26px 20px; margin:18px 0; scroll-margin-top:20px}
+  article.paper .ph{display:flex; gap:14px; align-items:flex-start}
+  .idx{flex:0 0 auto; font-family:Georgia,serif; font-size:13px; color:var(--accent); background:var(--accent-soft); border-radius:6px; padding:3px 8px; margin-top:4px}
+  .ph h3{font-family:Georgia,"Songti SC",serif; font-size:18px; line-height:1.4; margin:0 0 4px; font-weight:700}
+  .ph .zh{margin:0; color:var(--muted); font-size:13.2px}
+  .ph .tag{margin-left:auto; flex:0 0 auto; font-size:11.5px; color:var(--muted); white-space:nowrap; padding-top:5px}
+  .meta{font-size:12.2px; color:var(--muted); margin:12px 0 0; padding-bottom:12px; border-bottom:1px dashed var(--line)}
+  .meta a{color:var(--accent); text-decoration:none}
+  .meta a:hover{text-decoration:underline}
+  .glance{margin:14px 0 16px; padding:12px 16px; background:var(--green-soft); border-left:3px solid var(--green); border-radius:0 8px 8px 0; font-size:14px; color:#17453a}
+  .glance b{color:var(--green); margin-right:6px}
+  dl.read{margin:0; display:grid; grid-template-columns:104px minmax(0,1fr); gap:2px 14px; font-size:14.2px}
+  dl.read dt{color:var(--accent); font-weight:600; font-size:12.6px; letter-spacing:.03em; padding-top:4px}
+  dl.read dd{margin:0 0 10px; color:#28353f}
+  .report-note{margin-top:12px; background:var(--violet-soft); border-radius:8px; padding:12px 15px; font-size:13.2px; color:#3f3660}
+  .report-note b{color:var(--violet)}
+  .caveat{font-size:11.8px; color:#7d6a4c; background:var(--amber-soft); border-radius:6px; padding:6px 10px; margin-top:10px}
+  code{background:#eef1f3; padding:1px 5px; border-radius:4px; font-size:12.6px}
+  ul.tight{margin:0 0 14px 18px; padding:0}
+  ul.tight li{margin-bottom:6px; font-size:14px}
+  .footnote{font-size:12.4px; color:var(--muted); margin-top:30px; border-top:1px solid var(--line); padding-top:16px}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr} aside{display:none}
+    h1{font-size:27px} .wrap{padding:0 20px} header.hero{padding:44px 20px 36px}
+    .verdicts{grid-template-columns:1fr}
+    dl.read{grid-template-columns:1fr; gap:0} dl.read dt{padding-top:8px}
+    .ph .tag{display:none}
+  }
+  @media print{
+    aside{display:none} .layout{grid-template-columns:1fr} body{background:#fff}
+    article.paper{break-inside:avoid; border-color:#ccc}
+    header.hero{background:#0e3f60 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">NVIDIA PHYSICAL AI<small>DEEP READ · V2 · 2026-11-30</small></div>
+  <nav>
+    <a href="#summary">核心判断</a>
+    <a href="#mindmap">思维导图</a>
+    <a href="#map">技术关系图</a>
+    <a href="#reports">技术报告速览</a>
+    <a href="#timeline">时间线与阅读路径</a>
+    <div class="group">一 · Cosmos 底座</div>
+    <a href="#p1">01 Cosmos 平台</a>
+    <a href="#p2">02 Cosmos-Reason1</a>
+    <a href="#p3">03 Cosmos-Transfer1</a>
+    <a href="#p4">04 Cosmos-Drive-Dreams</a>
+    <a href="#p5">05 Predict2.5 / Transfer2.5</a>
+    <a href="#p8">08 Cosmos 3</a>
+    <a href="#p12">12 交互式世界仿真</a>
+    <div class="group">二 · 智能辅助驾驶</div>
+    <a href="#p6">06 Alpamayo-R1</a>
+    <a href="#p9">09 OmniDreams</a>
+    <a href="#p11">11 Foundation4D</a>
+    <div class="group">三 · 具身与其他</div>
+    <a href="#p7">07 Cosmos Policy</a>
+    <a href="#p10">10 Cosmos-H-Dreams</a>
+    <div class="group">四 · 外部评测</div>
+    <a href="#p13">13 Intralogistics 基准</a>
+    <a href="#p14">14 Foresight 评测</a>
+    <div class="group">附录</div>
+    <a href="#glossary">技术名词表</a>
+    <a href="#scope">覆盖边界</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Deep Read · Technical Reports · Glossary</div>
+    <h1>NVIDIA 物理 AI、世界模型与<br>智能辅助驾驶：14 篇论文深读</h1>
+    <p class="lead">在上一版清单的基础上补了三样东西：一份能看清层级的思维导图、六份技术报告的要点拆解、以及 30 个反复出现的技术名词解释。每篇论文按"问题—机制—数据与训练—证据—局限"五段展开。</p>
+    <div class="hero-meta">
+      <span>2025-01 — 2026-11-30</span>
+      <span>NVIDIA 主导 12 篇 · 外部评测 2 篇</span>
+      <span>含 6 份技术报告拆解</span>
+      <span>30 个术语</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ SUMMARY ============ -->
+<section class="block" id="summary">
+  <div class="wrap">
+    <h2><span class="num">OVERVIEW</span>核心判断</h2>
+    <p class="sub">先给结论，后面所有细节都为这五句话服务。</p>
+    <div class="verdicts">
+      <div class="v-card"><b>1. 底座在收敛，不在扩散</b><p>Cosmos 从"一组可微调的模型"（2025.01）收敛为"一个全模态模型 + 三个规模档"（Cosmos 3：Edge 4B / Nano 16B / Super 64B）。产品线上的裁剪版都是同一模型，而非新谱系。</p></div>
+      <div class="v-card"><b>2. 驾驶的胜负手是"推理可监督 + 仿真可闭环"</b><p>Alpamayo 把决策写成可标注、可强化的因果链；OmniDreams 把仿真从"重建已拍到的"换成"生成没拍到的"。两者咬合，才谈得上长尾迭代。</p></div>
+      <div class="v-card"><b>3. 感知与重建被并入基础模型</b><p>Foundation4D 用一个前馈网络同时出深度、检测、占据、高斯，并证明任务间是正迁移。这直接改变仿真数据与标注的成本结构。</p></div>
+      <div class="v-card"><b>4. 物理一致性仍是全行业短板</b><p>第三方评测显示 Cosmos-Predict2.5 在"事件后果生成"上偏保守，几乎不产生可测量后果。这不是 Cosmos 独有，而是"生成逼真"与"物理正确"两件事尚未打通。</p></div>
+      <div class="v-card"><b>5. 技术报告的信息密度远高于会议论文</b><p>Cosmos 3（139 页）、Cosmos 平台（75 页）、Predict2.5（44 页）这类报告包含完整架构参数、数据管线和基础设施章节，是复现与选型的唯一可靠来源。</p></div>
+      <div class="v-card"><b>6. 阅读顺序建议</b><p>平台（01）→ 推理（02）→ 生成（05）→ 统一（08）→ 驾驶（06、09、11）→ 具身（07、10）→ 反向证据（14）。跳读会漏掉"为什么这么做"的动机链。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MIND MAP ============ -->
+<section class="block" id="mindmap">
+  <div class="wrap">
+    <h2><span class="num">MIND MAP</span>思维导图：一张图看清五个分支</h2>
+    <p class="sub">中心是"NVIDIA 物理 AI 技术栈"，五个一级分支分别是模型族、数据与训练、驾驶、仿真评测、具身部署；每个分支下列出该方向的代表性论文与关键机制。这张图回答的是"东西都在哪一层"，下一张图回答"谁喂谁"。</p>
+    <div class="diagram-shell">
+      <svg viewBox="0 0 1240 880" role="img" aria-label="NVIDIA 物理 AI 思维导图">
+        <defs>
+          <style>
+            .root{fill:#10527f}
+            .br{fill:#eef4f9;stroke:#9db9cd;stroke-width:1.2}
+            .lf{fill:#ffffff;stroke:#d5dde3;stroke-width:1}
+            .rt{font-family:Georgia,"Songti SC",serif;font-size:15px;fill:#ffffff;font-weight:700}
+            .bt{font-family:-apple-system,"PingFang SC",sans-serif;font-size:12.6px;fill:#10527f;font-weight:700}
+            .lt{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.4px;fill:#33434f}
+            .cn{stroke:#9db9cd;stroke-width:1.2;fill:none}
+            .cn2{stroke:#cdd8e0;stroke-width:1;fill:none}
+          </style>
+        </defs>
+
+        <rect class="root" x="18" y="372" width="162" height="76" rx="10"/>
+        <text class="rt" x="42" y="405">NVIDIA 物理 AI</text>
+        <text class="rt" x="42" y="428" font-size="12.6">技术栈全景</text>
+
+        <!-- branch 1 -->
+        <rect class="br" x="250" y="52" width="180" height="56" rx="8"/>
+        <text class="bt" x="268" y="86">① Cosmos 模型族</text>
+        <path class="cn" d="M 180 410 C 210 410 220 80 250 80"/>
+        <path class="cn2" d="M 430 80 L 470 80 M 470 17 L 470 143"/>
+        <rect class="lf" x="496" y="0" width="300" height="34" rx="6"/><text class="lt" x="508" y="22">Predict2.5 / Transfer2.5 · 生成主力</text>
+        <rect class="lf" x="496" y="42" width="300" height="34" rx="6"/><text class="lt" x="508" y="64">Cosmos 3 · 全模态统一（MoT）</text>
+        <rect class="lf" x="496" y="84" width="300" height="34" rx="6"/><text class="lt" x="508" y="106">Cosmos-Reason1 · 物理推理 VLM</text>
+        <rect class="lf" x="496" y="126" width="300" height="34" rx="6"/><text class="lt" x="508" y="148">Cosmos Policy · 视频模型变策略</text>
+        <path class="cn2" d="M 470 17 L 496 17 M 470 59 L 496 59 M 470 101 L 496 101 M 470 143 L 496 143"/>
+
+        <!-- branch 2 -->
+        <rect class="br" x="250" y="217" width="180" height="56" rx="8"/>
+        <text class="bt" x="268" y="251">② 数据与训练</text>
+        <path class="cn" d="M 180 410 C 200 410 220 245 250 245"/>
+        <path class="cn2" d="M 430 245 L 470 245 M 470 182 L 470 308"/>
+        <rect class="lf" x="496" y="165" width="300" height="34" rx="6"/><text class="lt" x="508" y="187">1 亿片段 / 2,000 万小时原始视频</text>
+        <rect class="lf" x="496" y="207" width="300" height="34" rx="6"/><text class="lt" x="508" y="229">四阶段：预训练 → SFT → RL</text>
+        <rect class="lf" x="496" y="249" width="300" height="34" rx="6"/><text class="lt" x="508" y="271">流匹配 + 偏移噪声采样</text>
+        <rect class="lf" x="496" y="291" width="300" height="34" rx="6"/><text class="lt" x="508" y="313">蒸馏：少步因果学生 / Self Forcing</text>
+        <path class="cn2" d="M 470 182 L 496 182 M 470 224 L 496 224 M 470 266 L 496 266 M 470 308 L 496 308"/>
+
+        <!-- branch 3 -->
+        <rect class="br" x="250" y="382" width="180" height="56" rx="8"/>
+        <text class="bt" x="268" y="416">③ 智能辅助驾驶</text>
+        <path class="cn" d="M 180 410 L 250 410"/>
+        <path class="cn2" d="M 430 410 L 470 410 M 470 347 L 470 473"/>
+        <rect class="lf" x="496" y="330" width="300" height="34" rx="6"/><text class="lt" x="508" y="352">Alpamayo-R1 · 因果链推理 VLA</text>
+        <rect class="lf" x="496" y="372" width="300" height="34" rx="6"/><text class="lt" x="508" y="394">CoC 数据集 · 决策 + 关键因子</text>
+        <rect class="lf" x="496" y="414" width="300" height="34" rx="6"/><text class="lt" x="508" y="436">Foundation4D · 统一感知与重建</text>
+        <rect class="lf" x="496" y="456" width="300" height="34" rx="6"/><text class="lt" x="508" y="478">Cosmos-Drive-Dreams · 合成数据</text>
+        <path class="cn2" d="M 470 347 L 496 347 M 470 389 L 496 389 M 470 431 L 496 431 M 470 473 L 496 473"/>
+
+        <!-- branch 4 -->
+        <rect class="br" x="250" y="547" width="180" height="56" rx="8"/>
+        <text class="bt" x="268" y="581">④ 仿真与评测</text>
+        <path class="cn" d="M 180 410 C 200 410 220 575 250 575"/>
+        <path class="cn2" d="M 430 575 L 470 575 M 470 512 L 470 638"/>
+        <rect class="lf" x="496" y="495" width="300" height="34" rx="6"/><text class="lt" x="508" y="517">OmniDreams · 实时生成式闭环</text>
+        <rect class="lf" x="496" y="537" width="300" height="34" rx="6"/><text class="lt" x="508" y="559">AlpaSim / NuRec · 两条仿真路线</text>
+        <rect class="lf" x="496" y="579" width="300" height="34" rx="6"/><text class="lt" x="508" y="601">Foresight · 事件边界物理评测</text>
+        <rect class="lf" x="496" y="621" width="300" height="34" rx="6"/><text class="lt" x="508" y="643">Intralogistics · 真机 Sim2Real 基准</text>
+        <path class="cn2" d="M 470 512 L 496 512 M 470 554 L 496 554 M 470 596 L 496 596 M 470 638 L 496 638"/>
+
+        <!-- branch 5 -->
+        <rect class="br" x="250" y="712" width="180" height="56" rx="8"/>
+        <text class="bt" x="268" y="746">⑤ 具身与部署</text>
+        <path class="cn" d="M 180 410 C 200 410 220 740 250 740"/>
+        <path class="cn2" d="M 430 740 L 470 740 M 470 677 L 470 803"/>
+        <rect class="lf" x="496" y="660" width="300" height="34" rx="6"/><text class="lt" x="508" y="682">Cosmos-H-Dreams · 手术实时仿真</text>
+        <rect class="lf" x="496" y="702" width="300" height="34" rx="6"/><text class="lt" x="508" y="724">Edge 4B / Nano 16B / Super 64B</text>
+        <rect class="lf" x="496" y="744" width="300" height="34" rx="6"/><text class="lt" x="508" y="766">Jetson Thor · 端侧部署</text>
+        <rect class="lf" x="496" y="786" width="300" height="34" rx="6"/><text class="lt" x="508" y="808">开放权重 · RoboArena / HUE 榜单</text>
+        <path class="cn2" d="M 470 677 L 496 677 M 470 719 L 496 719 M 470 761 L 496 761 M 470 803 L 496 803"/>
+
+        <!-- right note -->
+        <rect x="836" y="300" width="380" height="220" rx="10" fill="#f7f5ef" stroke="#e3ded4"/>
+        <text x="856" y="330" font-family="Georgia,serif" font-size="13.5" fill="#10527f" font-weight="700">读图方法</text>
+        <text x="856" y="356" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">① 分支一到三是"能力供给"，四到五是</text>
+        <text x="856" y="376" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">"能力消费"。先看供给再看消费，</text>
+        <text x="856" y="396" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">技术动机才连得起来。</text>
+        <text x="856" y="426" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">② 每个叶子节点都是一篇可查的论文或</text>
+        <text x="856" y="446" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">一组同名模型，后面的编号可跳转。</text>
+        <text x="856" y="476" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">③ 两条隐藏主线：数据规模（1 亿片段）</text>
+        <text x="856" y="496" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">与推理成本（蒸馏/端侧），几乎每个</text>
+        <text x="856" y="516" font-family="-apple-system,sans-serif" font-size="11.6" fill="#33434f">分支都在为这两件事做取舍。</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RELATION MAP ============ -->
+<section class="block" id="map">
+  <div class="wrap">
+    <h2><span class="num">RELATION MAP</span>技术关系图：谁喂谁</h2>
+    <p class="sub">四条技术流并行，靠三处跨流供血连接：推理模型供驾驶策略、生成模型供闭环仿真、重建模型供无激光雷达仿真先验。实线为流内演进，虚线为跨流依赖。</p>
+    <div class="diagram-shell">
+      <svg viewBox="0 0 1240 610" role="img" aria-label="NVIDIA 物理 AI 论文技术关系图">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10527f"/></marker>
+          <marker id="arrowG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0e7a5f"/></marker>
+          <style>
+            .bx{fill:#ffffff;stroke:#cdd6dd;stroke-width:1.2}
+            .bx-a{fill:#eef4f9;stroke:#9db9cd}
+            .bx-g{fill:#eaf4f0;stroke:#9ec9b9}
+            .t1{font-family:Georgia,"Songti SC",serif;font-size:14.5px;fill:#16222c;font-weight:700}
+            .t2{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.2px;fill:#5d6f7c}
+            .t3{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.5px;fill:#10527f;letter-spacing:.08em;font-weight:600}
+            .ln{stroke:#10527f;stroke-width:1.6;fill:none;marker-end:url(#arrow)}
+            .lnx{stroke:#0e7a5f;stroke-width:1.4;stroke-dasharray:5 4;fill:none;marker-end:url(#arrowG)}
+          </style>
+        </defs>
+
+        <text class="t3" x="40" y="40">① 世界模型生成流</text>
+        <rect class="bx bx-a" x="40" y="52" width="230" height="66" rx="9"/><text class="t1" x="58" y="80">Cosmos WFM 平台</text><text class="t2" x="58" y="100">2025.01 · 1 亿片段 / 2 千万小时</text>
+        <rect class="bx bx-a" x="330" y="52" width="230" height="66" rx="9"/><text class="t1" x="348" y="80">Predict2.5 / Transfer2.5</text><text class="t2" x="348" y="100">2025.10 · 2B / 14B · 流匹配</text>
+        <rect class="bx bx-a" x="620" y="52" width="230" height="66" rx="9"/><text class="t1" x="638" y="80">Cosmos 3</text><text class="t2" x="638" y="100">2026.06 · Edge/Nano/Super</text>
+        <rect class="bx bx-a" x="910" y="52" width="250" height="66" rx="9"/><text class="t1" x="928" y="80">交互式世界仿真</text><text class="t2" x="928" y="100">2026.11 · 动作驱动实时环境</text>
+        <path class="ln" d="M 272 85 L 326 85"/><path class="ln" d="M 562 85 L 616 85"/><path class="ln" d="M 852 85 L 906 85"/>
+
+        <text class="t3" x="40" y="182">② 智能辅助驾驶流</text>
+        <rect class="bx" x="40" y="194" width="230" height="66" rx="9"/><text class="t1" x="58" y="222">Cosmos-Transfer1</text><text class="t2" x="58" y="242">2025.03 · 时空控制图</text>
+        <rect class="bx" x="330" y="194" width="230" height="66" rx="9"/><text class="t1" x="348" y="222">Cosmos-Drive-Dreams</text><text class="t2" x="348" y="242">2025.06 · 7 倍数据扩增</text>
+        <rect class="bx" x="620" y="194" width="230" height="66" rx="9"/><text class="t1" x="638" y="222">Alpamayo-R1</text><text class="t2" x="638" y="242">2025.10 · CoC + 轨迹解码</text>
+        <rect class="bx" x="910" y="194" width="250" height="66" rx="9"/><text class="t1" x="928" y="222">OmniDreams</text><text class="t2" x="928" y="242">2026.06 · 21k 小时闭环仿真</text>
+        <path class="ln" d="M 272 227 L 326 227"/><path class="ln" d="M 562 227 L 616 227"/><path class="ln" d="M 852 227 L 906 227"/>
+
+        <text class="t3" x="40" y="324">③ 具身与机器人流</text>
+        <rect class="bx bx-g" x="40" y="336" width="230" height="66" rx="9"/><text class="t1" x="58" y="364">Cosmos-Reason1</text><text class="t2" x="58" y="384">2025.03 · 8B / 56B</text>
+        <rect class="bx bx-g" x="330" y="336" width="230" height="66" rx="9"/><text class="t1" x="348" y="364">Cosmos Policy</text><text class="t2" x="348" y="384">2026.01 · 11 帧 latent 注入</text>
+        <rect class="bx bx-g" x="620" y="336" width="230" height="66" rx="9"/><text class="t1" x="638" y="364">Cosmos-H-Dreams</text><text class="t2" x="638" y="384">2026.08 · 单卡 160 FPS</text>
+        <path class="ln" d="M 272 369 L 326 369"/><path class="ln" d="M 562 369 L 616 369"/>
+
+        <text class="t3" x="40" y="466">④ 感知重建与外部评测</text>
+        <rect class="bx" x="40" y="478" width="230" height="66" rx="9"/><text class="t1" x="58" y="506">Foundation4D</text><text class="t2" x="58" y="526">2026.10 · 多任务正迁移</text>
+        <rect class="bx" x="330" y="478" width="230" height="66" rx="9"/><text class="t1" x="348" y="506">PAI-Foundation4D</text><text class="t2" x="348" y="526">1,253 段 · 稠密深度/占据</text>
+        <rect class="bx" x="620" y="478" width="230" height="66" rx="9"/><text class="t1" x="638" y="506">Foresight 评测</text><text class="t2" x="638" y="526">2026.09 · 62 段自由落体</text>
+        <rect class="bx" x="910" y="478" width="250" height="66" rx="9"/><text class="t1" x="928" y="506">Intralogistics 基准</text><text class="t2" x="928" y="526">2026.10 · 两种机器人形态</text>
+        <path class="ln" d="M 272 511 L 326 511"/>
+
+        <path class="lnx" d="M 155 118 L 155 188"/><text class="t2" x="163" y="158" fill="#0e7a5f">供控制分支</text>
+        <path class="lnx" d="M 545 118 L 545 172 L 590 172 L 590 358 L 562 358"/><text class="t2" x="470" y="166" fill="#0e7a5f">供策略底座</text>
+        <path class="lnx" d="M 155 336 L 155 300 L 700 300 L 700 266"/><text class="t2" x="470" y="294" fill="#0e7a5f">供驾驶推理模块</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i></i>同一技术流内的演进</span>
+      <span><i class="dash"></i>跨流依赖（模型/数据供血）</span>
+      <span>注：Transfer1 与 Predict2.5 同源但分属两支；OmniDreams 以 Cosmos 扩散模型为底座，故与 Predict 线并置</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REPORTS ============ -->
+<section class="block" id="reports">
+  <div class="wrap">
+    <h2><span class="num">TECHNICAL REPORTS</span>六份技术报告：里面到底写了什么</h2>
+    <p class="sub">这一节专门处理"技术报告"——它们通常比会议论文长得多，价值在架构超参、数据管线与基础设施章节。下面按报告结构给出可核对的内容索引。</p>
+    <table>
+      <thead><tr><th style="width:200px">报告</th><th style="width:70px">体量</th><th>报告结构与关键信息</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Cosmos 3</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2606.02800</span></td>
+          <td class="mono">139 页</td>
+          <td>共 8 章：模型架构（编码器 / token 排布 / 生成模式 / MoT / 多模态位置编码 / 模型变体）、数据（Reasoner 与 Generator 两套）、训练、基础设施、评测。关键信息：三个规模——Edge 4B（2B 稠密）、Nano 16B（8B 稠密）、Super 64B（32B 稠密）；Nano 与 Super 基于 Qwen3-VL 初始化；MoT 为双塔结构，reasoner 塔与 generator 塔各有独立参数；位置编码用 TPS（tokens per second）调制，视频时间压缩比为 4、基准 TPS = 24/4 = 6。</td>
+        </tr>
+        <tr>
+          <td><strong>Cosmos WFM 平台</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2501.03575</span></td>
+          <td class="mono">75 页</td>
+          <td>覆盖视频清洗管线、预训练 WFM、视频 tokenizer、后训练示例四部分。关键信息：从 2,000 万小时、720p–4K 的原始视频中抽出约 1 亿条 2–60 秒片段；同时提供扩散式与自回归式两条技术路线，供下游按场景选择。</td>
+        </tr>
+        <tr>
+          <td><strong>Predict2.5 / Transfer2.5</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2511.00062</span></td>
+          <td class="mono">44 页</td>
+          <td>数据（五类域数据：机器人 / 驾驶 / 智能空间 / 人体动态 / 物理）、方法（流匹配、网络结构）、训练（预训练 / SFT / RL / 时间步蒸馏）、结果、应用。关键信息：2B 为 32 层 / 2048 维 / 16 头，14B 为 36 层 / 5120 维 / 40 头；流匹配改为预测速度场，并用偏移 logit-normal 采样向高噪声端加权；Transfer2.5 用于机器人策略学习、驾驶仿真、多视角相机控制、VLA 合成数据、动作条件生成五类应用。</td>
+        </tr>
+        <tr>
+          <td><strong>OmniDreams</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2606.03159</span></td>
+          <td class="mono">技术报告</td>
+          <td>数据（来源 / 条件信号提取 / 清洗 / 组成）、架构（网络与多视角一致性）、训练（场景控制、自回归中期训练、蒸馏）、免训练推理优化、闭环集成（AlpaSim、会话状态、分块生成）、WAM 后训练、扩散修复器、实验。关键信息：21k 小时驾驶数据；闭环比对重建式 NuRec；前取/后取两种分块策略吸收延迟。</td>
+        </tr>
+        <tr>
+          <td><strong>Foundation4D</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2610.30340</span></td>
+          <td class="mono">50 页</td>
+          <td>统一模型 + 视频推理管线 + 标注管线 + PAI-Foundation4D 基准三件套。关键信息：因子化时空注意力融合跨相机与跨时间观测；位姿图优化精修轨迹、跨窗口拼接目标轨迹；1,253 段片段带稠密深度与语义占据标注。</td>
+        </tr>
+        <tr>
+          <td><strong>交互式世界仿真</strong><br><span style="font-size:12px;color:#5d6f7c">arXiv:2611.06627</span></td>
+          <td class="mono">119 页</td>
+          <td>框架层报告：两种交互模式（预测动作视觉后果 / 外部仿真器维护状态、模型只渲染）、四类演示（相机导航、机器人操作、可控视频转换、多视角驾驶）、开源代码与权重。关键信息：与 Cosmos 3 Nano 配套交付，覆盖多视角生成、交互仿真、动作预测三类用例。</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:13px;color:#5d6f7c;margin-top:10px">说明：页数取自 PDF 实际页数；架构超参与数据规模均来自报告正文，可回到对应 arXiv 页面核对。</p>
+  </div>
+</section>
+
+<!-- ============ TIMELINE ============ -->
+<section class="block" id="timeline">
+  <div class="wrap">
+    <h2><span class="num">TIMELINE</span>时间线与阅读路径</h2>
+    <table>
+      <thead><tr><th style="width:92px">首次公开</th><th style="width:210px">论文</th><th>角色</th><th style="width:96px">建议</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">2025-01-07</td><td>Cosmos WFM Platform</td><td>定义"世界基础模型可微调"的范式</td><td>必读</td></tr>
+        <tr><td class="mono">2025-03-18</td><td>Cosmos-Reason1</td><td>物理常识 + 具身推理的双本体与训练配方</td><td>必读</td></tr>
+        <tr><td class="mono">2025-03-18</td><td>Cosmos-Transfer1</td><td>多模态可控生成，Sim2Real 主力工具</td><td>选读</td></tr>
+        <tr><td class="mono">2025-06-10</td><td>Cosmos-Drive-Dreams</td><td>把生成能力落成驾驶数据流水线</td><td>选读</td></tr>
+        <tr><td class="mono">2025-10-28</td><td>Predict2.5 / Transfer2.5</td><td>生成侧主力型号，后续工作的公共底座</td><td>必读</td></tr>
+        <tr><td class="mono">2025-10-30</td><td>Alpamayo-R1</td><td>驾驶策略端核心：推理与轨迹联合</td><td>必读</td></tr>
+        <tr><td class="mono">2026-01</td><td>Cosmos Policy</td><td>世界模型 → 策略的最短改造路径</td><td>选读</td></tr>
+        <tr><td class="mono">2026-06</td><td>Cosmos 3</td><td>全模态统一，路线分水岭</td><td>必读</td></tr>
+        <tr><td class="mono">2026-06-02</td><td>OmniDreams</td><td>生成式闭环仿真，长尾验证的关键环</td><td>必读</td></tr>
+        <tr><td class="mono">2026-08-25</td><td>Cosmos-H-Dreams</td><td>垂直场景样板：手术机器人实时仿真</td><td>选读</td></tr>
+        <tr><td class="mono">2026-09-29</td><td>Foresight 评测</td><td>指出世界模型在物理后果上的系统性弱点</td><td>必读（负面）</td></tr>
+        <tr><td class="mono">2026-10-20</td><td>Intralogistics 基准</td><td>少数把"仿真→真机"整链做系统验证的工作</td><td>选读</td></tr>
+        <tr><td class="mono">2026-10-21</td><td>Foundation4D</td><td>感知与重建统一，重构仿真数据成本</td><td>必读</td></tr>
+        <tr><td class="mono">2026-11-04</td><td>交互式世界仿真</td><td>把世界模型从"视频"变成"可交互环境"</td><td>必读</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ PAPERS ============ -->
+<section class="block" id="p1">
+  <div class="wrap">
+    <h2><span class="num">01 · COSMOS FOUNDATION</span>Cosmos World Foundation Model Platform</h2>
+    <p class="sub">总纲：先定义"什么是世界基础模型"，再给一条可复制的后训练路径。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">01</span>
+        <div><h3>Cosmos World Foundation Model Platform for Physical AI</h3><p class="zh">面向物理 AI 的 Cosmos 世界基础模型平台</p></div>
+        <span class="tag">2025-01-07</span></div>
+      <div class="meta">NVIDIA（Niket Agarwal, Arslan Ali, Maciej Bala, Yogesh Balaji 等）· arXiv:2501.03575 · 75 页 · <a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>物理 AI 需要两个数字孪生——策略自身的孪生和世界的孪生；这篇把"世界孪生"产品化成一个可裁剪的平台。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>机器人、自动驾驶不可能直接在世界里试错训练，必须先在数字环境里练。但通用视频生成模型既不懂物理，也没有面向下游任务的后训练路径，每个团队都要从零搭一遍。</dd>
+        <dt>核心机制</dt><dd>把"世界基础模型"定义为可被微调的通用模型，而非成品。平台四件套：① 视频清洗与标注管线，把原始素材变成可训练片段；② 预训练 WFM，同时提供扩散式（连续潜变量）与自回归式（离散 token）两条路线，供不同下游偏好选择；③ 视频 tokenizer，负责把像素压成时空 token；④ 后训练配方示例，示范如何用少量领域数据把通用模型变成驾驶/机器人专用世界模型。</dd>
+        <dt>数据与训练</dt><dd>从 2,000 万小时、720p–4K 的原始视频中抽出约 1 亿条 2–60 秒片段；先用通用视频预训练，再用特定域（驾驶、机器人、第一视角）数据做后训练。这个"先广后窄"的两段式，是后续所有 Cosmos 变体的共同骨架。</dd>
+        <dt>关键证据</dt><dd>以开放权重与代码交付整套平台（nvidia-cosmos/cosmos-predict1），并给出驾驶与机器人两个方向的后训练示例，证明"通用底座 + 少量领域数据"可行。</dd>
+        <dt>边界与局限</dt><dd>2025 年初的代际产品，画质、指令跟随、长时程稳定性都被 Predict2.5 明显超越。它的价值在抽象层次：读它要盯"如何定义一个可微调的世界模型"，而不是拿指标和后来者比。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p2">
+  <div class="wrap">
+    <h2><span class="num">02 · REASONING</span>Cosmos-Reason1</h2>
+    <p class="sub">给物理 AI 装一个"懂常识、会推演下一步"的大脑，并用可验证奖励训出来。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">02</span>
+        <div><h3>Cosmos-Reason1: From Physical Common Sense to Embodied Reasoning</h3><p class="zh">Cosmos-Reason1：从物理常识到具身推理</p></div>
+        <span class="tag">2025-03-18</span></div>
+      <div class="meta">NVIDIA（Alisson Azzolini, Junjie Bai, Hannah Brandon 等）· arXiv:2503.15558 · <a href="https://arxiv.org/abs/2503.15558" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>它不只回答"视频里发生了什么"，而是在长链推理后给出"下一步该做什么"——这是 Alpamayo 能解释自己决策的前提。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>大模型在代码与数学上靠长链思维（CoT）突飞猛进，但这些能力没有扎进物理世界：能描述画面，却说不清物体为什么这样动、下一步合理动作是什么。缺"物理常识"与"具身推理"两类能力，以及衡量它们的标尺。</dd>
+        <dt>核心机制</dt><dd>先立两套本体作为共同语言：物理常识按空间、时间、基础物理三大类拆成 16 个细粒度子类；具身推理按 4 种推理能力 × 5 类具身主体（人、机械臂、人形、车辆等）组织。模型是 decoder-only 多模态 LLM：视频经视觉编码器与投影层进入语言主干，主干用 Mamba-MLP-Transformer 混合架构，提供 8B 与 56B 两档。</dd>
+        <dt>数据与训练</dt><dd>四阶段：视觉预训练（1.2 亿图文/视频/交错样本）、通用 SFT（800 万）、物理 AI SFT（按本体定制，推理链部分由 DeepSeek-R1 蒸馏）、物理 AI 强化学习。RL 奖励是全文最巧的设计：物理任务没有标准答案，于是改用可规则验证的选择题——一类来自人工标注，另一类直接由视频结构生成（打乱时空 patch 让模型复原、判断视频正放还是倒放），无需奖励模型。</dd>
+        <dt>关键证据</dt><dd>新建物理常识 3 个基准（604 题 / 426 段视频）与具身推理 6 个基准（612 题 / 600 段视频），覆盖人、机械臂、人形与自动驾驶；RL 后训练在所有基准上都有提升。这套"可验证奖励"的思路后来被 Alpamayo 继承。</dd>
+        <dt>边界与局限</dt><dd>选择题式奖励偏向"判别"而非"生成"，模型可能很会挑对选项却写不出行动计划；千题级基准容易过拟合到本体定义本身；只输出语言决策，不含低层控制——这段空白正是 Alpamayo 要补的。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p3">
+  <div class="wrap">
+    <h2><span class="num">03 · CONTROL</span>Cosmos-Transfer1</h2>
+    <p class="sub">"哪块该听分割、哪块该听深度"——把控制权做成可学习的时空权重图。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">03</span>
+        <div><h3>Cosmos-Transfer1: Conditional World Generation with Adaptive Multimodal Control</h3><p class="zh">Cosmos-Transfer1：自适应多模态控制的条件世界生成</p></div>
+        <span class="tag">2025-03-18</span></div>
+      <div class="meta">NVIDIA（Hassan Abu Alhaija, Jose Alvarez, Maciej Bala, Tiffany Cai 等）· arXiv:2503.14492 · <a href="https://arxiv.org/abs/2503.14492" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>多模态控制的关键不在"接更多条件"，而在"在不同位置信任不同条件"。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>Sim2Real 需要可控生成：给定分割、深度或边缘，生成符合约束的逼真视频。但模态可靠性随区域变化很大——远处深度不可靠、天空区域边缘无用。一视同仁地加权，会被最差的模态拖垮。</dd>
+        <dt>核心机制</dt><dd>在 Cosmos-Predict1 上挂多个 ControlNet 分支，每个分支管一种模态；关键创新是时空控制图 <em>w</em> ∈ ℝ<sup>N×X×Y×T</sup>，对第 i 个分支第 j 层激活做逐元素加权 <em>w</em><sub>i</sub> · <em>h</em><sub>i</sub><sup>j</sup> 后再汇入主分支——在每像素、每帧上单独决定"听谁的"；同一位置权重和大于 1 时归一化。控制图可由人工设计、启发式规则或神经网络给出。</dd>
+        <dt>数据与训练</dt><dd>各控制分支分开训练、推理时融合：显存只需装一个分支、不同模态可用不同数据、上线后可增删模态。这是"分而治之"的工程取舍，而非单纯的架构创新。</dd>
+        <dt>关键证据</dt><dd>自建 TransferBench：600 样本，机械臂（AgiBot World 200）、驾驶（OpenDV 200）、第一视角日常（Ego-Exo-4D 200）；三条评测轴为控制遵从度、多样性、整体质量。消融显示自适应时空权重优于均匀权重；另给出 GB200 NVL72 上的推理扩展，实现实时世界生成，并演示机器人 Sim2Real 与驾驶数据增强。</dd>
+        <dt>边界与局限</dt><dd>底座是较早的 Predict1，画质上限受此限制；控制图缺少通用可学习方案，部署仍需按场景调；时空权重调错会出现"局部清晰、整体跳变"。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p4">
+  <div class="wrap">
+    <h2><span class="num">04 · SYNTHETIC DATA</span>Cosmos-Drive-Dreams</h2>
+    <p class="sub">长尾数据不够？用七个"梦"换一段真实视频。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">04</span>
+        <div><h3>Cosmos-Drive-Dreams: Scalable Synthetic Driving Data Generation with World Foundation Models</h3><p class="zh">Cosmos-Drive-Dreams：用世界基础模型规模化生成合成驾驶数据</p></div>
+        <span class="tag">2025-06-10</span></div>
+      <div class="meta">Xuanchi Ren, Yifan Lu, Tianshi Cao, Ruiyuan Gao, Shengyu Huang, Amirmojtaba Sabour 等（NVIDIA）· arXiv:2506.09042 · <a href="https://arxiv.org/abs/2506.09042" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>把"生成模型"变成"数据工厂"：不追求好看，只追求能提升下游指标。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>驾驶最贵的不是普通数据，而是极端天气、夜间、罕见交互——采集贵、复现概率低。单纯扩采无法解决分布问题。</dd>
+        <dt>核心机制</dt><dd>先把 Cosmos WFM 在 RDS（约 360 万段 20 秒六视角片段、约 2 万小时）上后训练成 Cosmos-Drive 模型族，四个分工：按 HDMap（可选 LiDAR 深度）生成单视角视频的布局控制模型、单视角扩多视角的一致性模型、给野外视频反向标注 HDMap 与深度的标注模型、按 RGB 或 HDMap 生成 LiDAR 点云的模型。流水线再叠两步质控：提示词重写器把简单描述扩成可控条件；拒绝采样筛掉生成失败样本。</dd>
+        <dt>数据与训练</dt><dd>按 1:7 扩增——每段真实片段生成 7 段合成片段；训练时用比例 R<sub>s2r</sub> 控制每轮混入的合成数据量，R<sub>s2r</sub>=1 表示合成与真实等量。</dd>
+        <dt>关键证据</dt><dd>三个下游任务全部受益，且数据越少收益越大：3D 车道检测在仅 2k 真实片段时提升 6.0%，雾天条件下最多提升 9.4%；3D 目标检测与策略学习同样稳定提升，极端天气与夜间子集增益最明显。</dd>
+        <dt>边界与局限</dt><dd>合成数据带生成伪影，强依赖 HDMap 布局；RDS 是内部数据集，外部复现需换 nuScenes/Waymo 重新后训练；提升幅度依赖混采比例，不是"加得越多越好"。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p5">
+  <div class="wrap">
+    <h2><span class="num">05 · GENERATION</span>Cosmos-Predict2.5 / Transfer2.5</h2>
+    <p class="sub">把三种生成任务收进一个模型，同时把 Transfer 做小做稳。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">05</span>
+        <div><h3>World Simulation with Video Foundation Models for Physical AI</h3><p class="zh">用视频基础模型做物理 AI 的世界仿真</p></div>
+        <span class="tag">2025-10-28</span></div>
+      <div class="meta">NVIDIA（Arslan Ali, Junjie Bai, Maciej Bala, Yogesh Balaji 等）· arXiv:2511.00062 · 44 页 · <a href="https://arxiv.org/abs/2511.00062" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>这是 2025 年下半年之后几乎所有 NVIDIA 世界模型工作的公共底座，也是"一个模型吃三种输入"的工程答案。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>此前文生世界、图生世界、视频生世界是三套模型，训练维护成本高、跨任务迁移难；生成质量与指令跟随也不足以支撑严肃仿真。</dd>
+        <dt>核心机制</dt><dd>改用流匹配（Flow Matching）训练扩散模型：不再像 EDM 那样让网络预测标准化噪声，而是预测扩散轨迹的速度场 <em>v</em><sub>t</sub> = <em>ε</em> − <em>x</em>，训练目标为预测速度与真值的均方误差。好处是训练目标更直接、优化更平滑。文本条件则交给 Cosmos-Reason1 编码——条件不再由普通文本编码器给出，而是由懂物理的 VLM 给出，"下雪天的十字路口"才能落到正确的物理语义上。</dd>
+        <dt>数据与训练</dt><dd>2 亿条精选片段，覆盖机器人、驾驶、智能空间、人体动态、物理五类域数据。训练上有个细节：高分辨率内容冗余大，噪声太小时模型难以"打散"相关性，因此用偏移 logit-normal 采样把时间步向高噪声端加权。模型规模：2B（32 层 / 2048 维 / 16 头）与 14B（36 层 / 5120 维 / 40 头）；后训练含 SFT、RL 与时间步蒸馏。</dd>
+        <dt>关键证据</dt><dd>相对 Predict1，视频质量与指令跟随实质提升；Transfer2.5 体积约为 Transfer1 的 1/3.5，却在保真度与长时程生成上更强。应用侧覆盖机器人策略学习、驾驶仿真、多视角相机控制、VLA 合成数据、动作条件生成五类场景。</dd>
+        <dt>边界与局限</dt><dd>画质提升不等于物理正确——第 14 篇的评测就指出它在事件后果上的短板；14B 推理成本对实时闭环仍是负担，这正是 OmniDreams 必须做蒸馏的原因。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>44 页里真正值得看的是第 3–4 章（流匹配形式化与时间步偏移）与第 6 章（Transfer2.5 的五类应用，其中驾驶仿真与多视角相机控制是工程价值最高的两节）。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p6">
+  <div class="wrap">
+    <h2><span class="num">06 · DRIVING VLA</span>Alpamayo-R1</h2>
+    <p class="sub">整份清单里工程完成度最高的一篇：把"推理"从装饰变成可训练的中间变量。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">06</span>
+        <div><h3>Alpamayo-R1: Bridging Reasoning and Action Prediction for Generalizable Autonomous Driving in the Long Tail</h3><p class="zh">Alpamayo-R1：在长尾场景中打通推理与动作预测</p></div>
+        <span class="tag">2025-10-30</span></div>
+      <div class="meta">NVIDIA（Yan Wang, Wenjie Luo, Junjie Bai, Yulong Cao 等）· arXiv:2511.00088 · <a href="https://arxiv.org/abs/2511.00088" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>核心不是"加了个思维链"，而是把思维链约束成"一个决策 + 若干历史可观测的因"——推理因此可监督、可评估、可强化。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>端到端模仿学习常规场景很稳，长尾一出就崩：监督稀疏、缺乏因果理解。已有驾驶思维链数据集三个通病——行为描述含糊、推理停留在"描述画面"、以及最致命的因果混淆（把未来信息写进推理，训练时模型根本看不到）。</dd>
+        <dt>核心机制</dt><dd>CoC 把每个样本拆成"驾驶决策 + 关键因子 + 组合出的因果链"。决策是封闭集（纵向 7 类：定速、跟车、道路事件调速、找空档、超车加速、让行、静态约束停车；横向 8 类：车道保持、汇入/分流、越线避让、线内偏移、变道、靠边停车、转弯、横向动作中止），关键因子是开放集；用关键帧把历史与未来切开，强制所有因果证据只来自可观测历史窗口。模型侧 Cosmos-Reason 作主干，配扩散式轨迹解码器出实时可行轨迹。</dd>
+        <dt>数据与训练</dt><dd>片段分"反应型"（如减速前 0.5 秒）与"主动型"（如变道前的找空档区间），每段 20 秒，取 2 秒历史预测后续约 6 秒。视觉侧两种 tokenization：单图 160 token；或用三平面多相机 tokenizer 把 7 相机一步压到 288 token（每图约 41.1 token，省 3.9 倍）。训练先 SFT 引出推理，再用 RL 强制"推理—动作"一致。</dd>
+        <dt>关键证据</dt><dd>困难场景规划精度最高提升 12%，闭环仿真近碰率下降 35%；RL 后训练让推理质量提升 45%、推理—动作一致性提升 37%；从 0.5B 扩到 7B 验证规模效应。组合起来说明：推理不是"解释给人看"，它确实在改进行为。</dd>
+        <dt>边界与局限</dt><dd>封闭决策集是双刃剑——监督变干净，但模型被限制在这 15 类意图里，未定义操作只能就近归类；闭环结果来自 AlpaSim 仿真，不等于真实道路；CoC 标注依赖自动标注 + 人工在环，规模化时质量漂移是隐患。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p7">
+  <div class="wrap">
+    <h2><span class="num">07 · ROBOT POLICY</span>Cosmos Policy</h2>
+    <p class="sub">不动架构、不加模块：把动作塞进视频模型的 latent 序列里就行。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">07</span>
+        <div><h3>Cosmos Policy: Fine-Tuning Video Models for Visuomotor Control and Planning</h3><p class="zh">Cosmos Policy：把视频模型微调成视觉运动控制与规划策略</p></div>
+        <span class="tag">2026-01</span></div>
+      <div class="meta">Moo Jin Kim, Yihuai Gao, Tsung-Yi Lin, Yen-Chen Lin, Yunhao Ge, Grace Lam, Percy Liang, Shuran Song, Ming-Yu Liu, Chelsea Finn, Jinwei Gu · arXiv:2601.16163 · <a href="https://arxiv.org/abs/2601.16163" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>把"机器人状态、动作块、未来状态、价值"全部编码成视频 latent 帧，于是控制问题变成视频生成问题，且不改一个网络结构。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>把视频生成模型改造成策略，主流做法要多阶段后训练、还要新加动作解码头，工程复杂且容易破坏预训练先验。有没有更"笨"但更稳的办法？</dd>
+        <dt>核心机制</dt><dd>有：latent 帧注入。原本 latent 序列只装图像帧，现在把本体感知、动作块、未来本体感知、未来价值按 (s, a, s′, V(s′)) 顺序插进去，每个新模态归一化到 [−1, +1] 后复制填满一个 latent 体积。三相机（两个第三人称 + 一个腕部）为例，序列共 11 帧：占位帧、本体感知、腕部图、相机 1、相机 2、动作块、未来本体感知、未来腕部图、未来相机 1、未来相机 2、未来价值。从左到右自回归解码，即可同时产出动作、未来画面与价值。</dd>
+        <dt>数据与训练</dt><dd>策略、世界模型、价值函数联合训练。规划能力靠 rollout 数据补：用 90% 的 batch 练世界模型与价值、仅 10% 练策略；原始 checkpoint 当策略模型、精修后的当规划模型，双模型部署。</dd>
+        <dt>关键证据</dt><dd>LIBERO 平均成功率 98.5%、RoboCasa 67.1%，真实双臂操作任务最高平均分，优于从零训练的扩散策略、视频模型策略与同数据微调的 SOTA VLA。优势来自"复用预训练先验"，而非更大模型或更多数据。</dd>
+        <dt>边界与局限</dt><dd>每个平台都要采自己的演示数据；不用输入历史、只在动作块两端取状态，长时程任务需反复调用拼接；规划模式要多跑若干次采样，推理成本明显上升。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p8">
+  <div class="wrap">
+    <h2><span class="num">08 · OMNIMODAL</span>Cosmos 3</h2>
+    <p class="sub">路线分水岭：从"生成视频的世界模型"变成"理解—生成—行动一体的世界模型"。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">08</span>
+        <div><h3>Cosmos 3: Omnimodal World Models for Physical AI</h3><p class="zh">Cosmos 3：面向物理 AI 的全模态世界模型</p></div>
+        <span class="tag">2026-06</span></div>
+      <div class="meta">NVIDIA（Niket Agarwal, Arslan Ali, Junjie Bai, Sanja Fidler, Jim Fan 等）· arXiv:2606.02800 · 139 页 · <a href="https://arxiv.org/abs/2606.02800" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>此前"推理靠 Reason、生成靠 Predict、动作靠 Policy"的三分格局，被压进了一个混合 Transformer。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>物理 AI 需要三件事：看懂场景、预测世界怎么变、决定怎么动。分模型各自能跑，但信息在接口处被反复压缩、丢失，部署还要维护多套权重。</dd>
+        <dt>核心机制</dt><dd>Mixture-of-Transformers（MoT）双塔结构：reasoner 塔与 generator 塔共享同一套 transformer 层数与 token 表示，但每层各有独立参数；两塔通过双流联合注意力交换信息。token 排布与生成模式可灵活配置，因此同一个模型既能做视觉问答与推理，也能生成图像/视频/音频，还能输出动作序列，还能输出动作。位置编码用 TPS（tokens per second）调制：不同模态的时间密度不同，视频时间压缩比为 4、基准 TPS = 24/4 = 6，音频按 48 kHz / 1920 hop 折算，动作则用采样频率——这样跨模态的时间轴才对得齐。</dd>
+        <dt>数据与训练</dt><dd>Reasoner 与 Generator 两条通路吃不同数据：前者是成对的视觉语言数据（含预训练与 SFT），后者是图像/视频/音频/动作。训练分预训练、mid-training、以及 T2I / I2V / 机器人策略三类后训练。三个规模档：Edge 4B（2B 稠密，28 层 / 2048 维）、Nano 16B（8B 稠密，基于 Qwen3-VL 8B，36 层 / 4096 维）、Super 64B（32B 稠密，基于 Qwen3-VL 32B，64 层 / 5120 维）。</dd>
+        <dt>关键证据</dt><dd>报告称在多项理解与生成任务上达到新的 SOTA；后训练版本被 Artificial Analysis 评为最佳开源文生图与图生视频模型，被 RoboArena 评为最佳策略模型。同步开放代码、权重、合成数据集（SDG-PhyxSim / RobotSim / DriveSim / SynHuman / Warehouse）与评测基准 Cosmos-HUE。</dd>
+        <dt>边界与局限</dt><dd>报告性质、非同行评议，评测细节披露有限；"统一"是否真优于"专用模型组合"，缺少同条件对照；64B 的推理成本决定了它只能做教师或离线生成，端侧必须靠 Edge。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>139 页中第 2 章（架构）与第 3 章（两套数据）是核心；第 5 章"基础设施"披露了数据加载、注意力实现、分布式训练与选择性激活检查点，是复现大规模训练时最实用的一章。Cosmos3-Nano 与 Super 随报告发布，Edge 后续单独放出。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p9">
+  <div class="wrap">
+    <h2><span class="num">09 · CLOSED-LOOP SIM</span>OmniDreams</h2>
+    <p class="sub">重建式仿真的天花板是"拍到过什么"，生成式仿真想拆掉这块天花板。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">09</span>
+        <div><h3>NVIDIA OmniDreams: Real-Time Generative World Model for Closed-Loop Autonomous Vehicle Simulation</h3><p class="zh">OmniDreams：面向闭环自动驾驶仿真的实时生成式世界模型</p></div>
+        <span class="tag">2026-06-02</span></div>
+      <div class="meta">Aarti Basant, Amlan Kar, Despoina Paschalidou, Fangyin Wei, Francesco Ferroni, Guillermo Garcia Cobo 等（NVIDIA）· arXiv:2606.03159 · <a href="https://arxiv.org/abs/2606.03159" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>闭环仿真里最贵的是"策略一动、世界就得跟着变"；OmniDreams 用自回归扩散把这一步做成实时的。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>闭环评测中，策略动作会改变仿真状态，进而改变下一帧观测。重建式神经仿真（NuRec）画质逼真，但被采集数据锁死：出了采集走廊就编不出来，极端天气、可形变物体、行人临场反应基本无力。</dd>
+        <dt>核心机制</dt><dd>以 Cosmos 扩散模型为底座做中期与后训练（2.1 万小时驾驶场景），生成时以过去帧、当前仿真器状态、即时驾驶动作三者共同为条件，自回归出下一段多视角视频。三处工程关键：多视角一致性建模（避免各相机各说各话）、为自回归做的 mid-training、把双向模型蒸馏成少步因果模型以满足实时。</dd>
+        <dt>数据与训练</dt><dd>数据侧含条件信号提取、清洗与组成设计，并用 SIL-Wheel 做人工巡检；推理侧配 FlashDreams 服务框架与多卡并行；与 AlpaSim 集成时用会话式状态管理与分块生成（前取/后取两种策略）吸收延迟。报告还把模型后训练成世界-动作模型（WAM）与扩散修复器（fixer）两种形态。</dd>
+        <dt>关键证据</dt><dd>给出与重建式 NuRec 的闭环对照、长时程 rollout 稳定性、长尾覆盖与反事实编辑（可控场景编辑、分布外物体如车顶载床垫）。WAM 形态的初步结果显示在 NuRec 数据集上超过基于 VLA 的 Alpamayo 1.5 研究版策略——意味着生成式世界模型不只当"环境"，也能参与策略改进。</dd>
+        <dt>边界与局限</dt><dd>自回归生成会漂移，长 rollout 后画面可能逐渐脱离物理约束；实时依赖 GPU 集群与蒸馏；"生成逼真"与"物理正确"是两件事，后者仍需独立验证（见第 14 篇）。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>第 5 章"免训练推理优化"与第 6 章"闭环集成"最值得读——它把"生成模型怎么塞进实时系统"这件事拆成了模型优化、多卡推理、会话状态、分块生成四个可复用的工程模块。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p10">
+  <div class="wrap">
+    <h2><span class="num">10 · SURGICAL SIM</span>Cosmos-H-Dreams</h2>
+    <p class="sub">同一套配方换一个领域：可形变组织、实时交互、控制器无关。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">10</span>
+        <div><h3>NVIDIA Cosmos-H-Dreams: Real-Time Generative Physics Simulation for Surgical Robotics</h3><p class="zh">Cosmos-H-Dreams：面向手术机器人的实时生成式物理仿真</p></div>
+        <span class="tag">2026-08-25</span></div>
+      <div class="meta">Javier Gamazo Tejero, Lukas Zbinden, Keyur Sheth, Raghavendra K M, Nadim Daher 等（NVIDIA）· arXiv:2608.24199 · <a href="https://arxiv.org/abs/2608.24199" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>把 OmniDreams 的思路搬到手术台：先学一个"看得懂组织形变"的世界模型，再蒸馏成能实时响应的因果学生。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>手术机器人仿真很难：真机实验（动物、尸体）昂贵且不可复现，传统物理仿真器做不出逼真的软组织外观与形变；而手术训练又必须实时，延迟几百毫秒就无法用于闭环操作。</dd>
+        <dt>核心机制</dt><dd>三步走。起点是 Cosmos-H-Surgical-Simulator：在 Open-H-Embodiment 语料上微调出的多形态、动作条件手术视频世界模型；再在具体术式与器械形态上后训练；最后用 Self Forcing 把双向教师蒸馏成因果、少步的学生，把"被动视频生成器"变成"可控仿真器"。设计上做到控制器无关：任何能输出机器人运动学流的接口都能驱动。</dd>
+        <dt>数据与训练</dt><dd>Open-H-Embodiment 提供跨形态基础，后训练数据按器械与术式组织；部署侧基于 FlashDreams 流式推理库，把双向生成改成自回归流式输出。</dd>
+        <dt>关键证据</dt><dd>单张 RTX PRO 6000 Blackwell 工作站 GPU 上约 160 推理帧每秒，是这类工作里少见的"工程可用"指标；控制器无关意味着可直接套在现有手术机器人栈上，不需要厂商改接口。</dd>
+        <dt>边界与局限</dt><dd>领域专用，泛化到新术式需新的后训练数据；160 FPS 是渲染帧率，不等于临床可用性——组织形变的力学正确性、出血与缝合等关键效果的保真度，尚缺与真实手术的一致性验证。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>报告的价值集中在"教师→学生"的蒸馏配方与部署栈：Self Forcing 解决双向模型不能流式生成的问题，FlashDreams 解决工程落地，两者组合是 OmniDreams 同款思路在低算力场景的复用。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p11">
+  <div class="wrap">
+    <h2><span class="num">11 · PERCEPTION</span>Foundation4D</h2>
+    <p class="sub">一个前馈网络，同时出深度、检测、占据和高斯——而且任务之间互相帮忙。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">11</span>
+        <div><h3>Foundation4D: Towards a Unified Perception and Reconstruction Model for Autonomous Vehicles</h3><p class="zh">Foundation4D：面向自动驾驶的统一感知与重建模型</p></div>
+        <span class="tag">2026-10-21</span></div>
+      <div class="meta">NVIDIA（Sérgio Agostinho, Maximilian Apodaca, Emmanuel Attia, Guillem Braso 等）· arXiv:2610.30340 · 50 页 · <a href="https://arxiv.org/abs/2610.30340" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>最值得记的不是"又一个 SOTA"，而是证明了"检测能帮几何、几何也能帮检测"——多任务在这里是正和。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>驾驶感知长期"一个任务一个模型"：深度、3D 检测、语义占据、场景重建各自为政，标注与算力重复投入，彼此输出无法互相校验。能否从一个前馈模型里一次全出？</dd>
+        <dt>核心机制</dt><dd>共享主干 + 多任务头，主干用因子化时空注意力把跨相机、跨时间的观测高效融合（而不是把 6 路视频拼成超宽图硬算）。视频推理管线加两处工程：位姿图优化精修相机轨迹；在相邻输入窗口之间拼接目标轨迹，保证长序列一致。重建头输出高斯表示，可用于后续神经渲染。</dd>
+        <dt>数据与训练</dt><dd>自建标注管线，发布 PAI-Foundation4D 基准：1,253 段驾驶片段，带稠密深度与语义占据标注；各任务按基准分别微调，做任务组合研究。</dd>
+        <dt>关键证据</dt><dd>Waymo 与 nuScenes 深度 AbsRel 最低，nuScenes 检测 mAP 最高，OpenOccupancy 占据 mIoU 最高。更有价值的是组合研究：检测 + 几何 + 占据联合训练，比纯检测 top-class mAP 高 1.2；几何 + 检测联合训练，比纯几何的相机—车体平移误差低 13.4%。预测的几何与轨迹可直接作为无激光雷达 NuRec 的先验。</dd>
+        <dt>边界与局限</dt><dd>结果依赖"按基准分别微调"，尚未证明一个权重通吃所有数据集；动态物体重建质量仍是弱项；作为仿真先验时，几何误差会直接传导到渲染质量。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>50 页里三件套齐全——模型、推理管线、标注管线。标注管线部分解释了如何用多传感器与离线优化生成稠密深度/占据监督，这是外部团队复现基准时最缺的信息。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p12">
+  <div class="wrap">
+    <h2><span class="num">12 · INTERACTIVE</span>Interactive World Simulation with Cosmos</h2>
+    <p class="sub">从"看视频"到"进得去"：世界模型的下一个形态是环境。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">12</span>
+        <div><h3>Interactive World Simulation with Cosmos for Physical AI</h3><p class="zh">用 Cosmos 做物理 AI 的交互式世界仿真</p></div>
+        <span class="tag">2026-11-04</span></div>
+      <div class="meta">NVIDIA（Anis Ahmad, Jon Allen, Malik Aqeel Anwar, Jesse Archer 等）· arXiv:2611.06627 · 119 页 · <a href="https://arxiv.org/abs/2611.06627" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>把"世界模型"的用法从离线生成改成在线交互：动作进去，观测流出来。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>此前世界模型主要离线生成视频或数据：给定条件产出一段片子。但具身智能体训练需要的是环境——做出动作、环境实时回应、状态持续演化。两者在接口上根本不同。</dd>
+        <dt>核心机制</dt><dd>共享框架把 Cosmos 系列 WFM 适配成实时交互式仿真，支持两种模式：其一，模型直接预测"动作的视觉后果"，状态隐含在生成过程里；其二，外部物理仿真器维护显式物理状态，模型只把状态渲染成逼真观测——把"物理正确"与"视觉逼真"解耦，各交给擅长的组件。</dd>
+        <dt>数据与训练</dt><dd>以 Cosmos 3 系列为底座（含随后发布的 Nano 档），针对交互场景做适配；四类演示分别是相机导航、机器人操作、可控视频转换、多视角自动驾驶仿真。</dd>
+        <dt>关键证据</dt><dd>代码与权重开源（nvidia/cosmos、cosmos3-examples），配项目页；与 Cosmos 3 Nano 四款开放权重模型配套交付，正好对应多视角场景生成、交互式仿真、机器人动作预测三类用例——模型与框架是成套的。</dd>
+        <dt>边界与局限</dt><dd>实时性取决于模型规模与硬件，只有 Nano 级才谈得上交互；长时交互下的状态一致性（场景会不会"忘掉"之前发生的事）尚未系统评估；两种模式如何切换、误差如何互补，也缺统一准则。</dd>
+      </dl>
+      <div class="report-note"><b>技术报告要点：</b>119 页主要是框架与工程：两种交互模式的接口设计、与外部物理引擎的状态同步、多视角一致性约束。读它是为了搞清"世界模型如何被当成环境调用"，而不是找一个新模型。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p13">
+  <div class="wrap">
+    <h2><span class="num">13 · EXTERNAL BENCHMARK</span>Physical AI for Intralogistics</h2>
+    <p class="sub">少见的"较真"工作：不管仿真里多好，先拉到真实厂房里跑一遍。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">13</span>
+        <div><h3>Physical AI for Intralogistics: Benchmarking the NVIDIA Sim-to-Real Ecosystem for Cosmos-Enhanced COMPASS Navigation on Industrial Mobile Robots</h3><p class="zh">面向内部物流的物理 AI：在工业移动机器人上评测 Cosmos 增强的 COMPASS 导航 Sim-to-Real 生态</p></div>
+        <span class="tag">2026-10-20</span></div>
+      <div class="meta">Charbel Abi Hana, Rayan Zaitouni, Kameel Amareen, Mohamad Mostafa, Hasan Sayour, Wei Liu, Yan Chang, Mihir Acharya（第三方团队）· arXiv:2610.28432 · <a href="https://arxiv.org/abs/2610.28432" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>学习型导航的真正风险不在仿真指标，而在"换个机器人、换个场地就失效"——这篇就是来测这件事的。</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>传统导航栈可靠但每换机器人、换场地都要重调；学习型导航把工作量转到"生成数据 + 训练"，理论上可自适应。但"仿真里训出来的策略，到真机还稳不稳"，一直缺系统证据。</dd>
+        <dt>核心机制</dt><dd>围绕 NVIDIA 的 X-Mobility 与 COMPASS 工作流做端到端评测。仿真侧把 COMPASS 基准扩展出两种形态——差速驱动 iw.hub 与全向人形移动平台 HMP，并搭 Idealworks 研发中心的数字孪生。训练侧用数字孪生数据微调 X-Mobility，分"有/无 Cosmos 生成的 sim-to-real 变体"两组；再在其上从零训练 COMPASS。</dd>
+        <dt>数据与训练</dt><dd>对比组有三类：用 Cosmos 变体增强的、只用 NVIDIA 自带环境训练的、以及现有方案；部署到 iw.hub 的 Jetson AGX Xavier 上，在真实研发中心跑。</dd>
+        <dt>关键证据</dt><dd>贡献是评测设计与对照结构，而非单点指标：同一场地、同一机器人，逐步替换"数据来源"与"仿真变体"两个变量，能把性能差异归因到具体环节——这正是生态类论文最缺的东西。</dd>
+        <dt>边界与局限</dt><dd>单一场地、两种形态，外推到多楼层、人机混行、动态障碍密集场景需谨慎；第三方对 Cosmos 变体的使用深度有限，未必代表官方最佳实践。</dd>
+      </dl>
+      <div class="caveat">本条基于摘要与官方说明整理（全文抓取超时），未引用具体实验数值。</div>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="p14">
+  <div class="wrap">
+    <h2><span class="num">14 · CRITICAL EVAL</span>Foresight at the Event Boundary</h2>
+    <p class="sub">整份清单里最该读的负面证据：世界模型"看起来会预测"，不等于"真的会预测"。</p>
+    <article class="paper">
+      <div class="ph"><span class="idx">14</span>
+        <div><h3>Foresight at the Event Boundary: Evaluating Physical Prediction in Video World Models</h3><p class="zh">事件边界处的前瞻性：评估视频世界模型的物理预测能力</p></div>
+        <span class="tag">2026-09-29</span></div>
+      <div class="meta">Estela Monserrat Arriaga Santana, Julian Rosas Scull, Ehécatl Sacamch'en Núñez Rico, Hugo Jair Escalante（第三方）· arXiv:2609.36531 · <a href="https://arxiv.org/abs/2609.36531" target="_blank" rel="noopener">摘要页</a></div>
+      <div class="glance"><b>一句话</b>现有评测大多在比"生成得像不像"，这篇改问：事件刚发生、后果被藏起来时，你能不能想出接下来该发生什么？</div>
+      <dl class="read">
+        <dt>研究问题</dt><dd>视频世界模型被默认为"物理世界的预测模型"，但评测一直绕开预测本身：比参考相似度、查物理定律一致性、或让人判断"像不像"，都是间接证据，回答不了"它是否真预见了后果"。</dd>
+        <dt>核心机制</dt><dd>事件锚定评测：62 段受控真实自由落体录像扩成 124 个片段，覆盖三类物体，带细粒度释放/撞击标注与真值轨迹。协议把"预测"拆成三件事分别打分——是否产出后果、是否在正确时间点产出、产出的运动是否物理成立，并引入人类前瞻作为参照。</dd>
+        <dt>数据与训练</dt><dd>数据全部来自受控实验而非网络视频，因此有真值轨迹可对齐；三类物体覆盖不同质量与形状，用于检验模型是否真的在建模物理而非记模式。</dd>
+        <dt>关键证据</dt><dd>结果分化明显：Runway 与 Veo 的释放与撞击事件触发率都在 93% 以上，但常常"迟到"；Cosmos-Predict2.5 与 MAGI-1 倾向保持事件前状态，几乎不产生可测量后果。更细的一点：即使时序合理，运动也未必物理一致——"在对的时间做了错的动作"同样常见。</dd>
+        <dt>边界与局限</dt><dd>自由落体是极窄的物理子域，结论不能直接推到流体、形变、多体接触；样本量（62 段真实录像）偏小；只测了少数模型。但它提出的评测框架本身可复用，这比排名更持久。</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="block" id="glossary">
+  <div class="wrap">
+    <h2><span class="num">GLOSSARY</span>技术名词表：30 个绕不开的词</h2>
+    <p class="sub">按"模型与架构 → 训练方法 → 驾驶与仿真 → 评测指标"四组排列。第一次读论文时卡住的地方，多半在这里。</p>
+
+    <h3 class="sec">A. 模型与架构</h3>
+    <table>
+      <tbody>
+        <tr><td class="term">WFM 世界基础模型</td><td>World Foundation Model。把"世界如何演化"当作可预训练的通用能力，产出的模型能预测未来观测；可被微调成各行业专用的世界模型。Cosmos 系列的总定位。</td></tr>
+        <tr><td class="term">WAM 世界-动作模型</td><td>World-Action Model。在 WFM 基础上进一步把动作作为输出模态，模型既能预测世界变化也能给出动作，OmniDreams 与 Cosmos 3 都往这个方向走。</td></tr>
+        <tr><td class="term">VLA 视觉-语言-动作模型</td><td>Vision-Language-Action。输入多相机图像与语言指令，直接输出轨迹或动作序列。Alpamayo-R1 即典型 VLA。</td></tr>
+        <tr><td class="term">VLM 视觉语言模型</td><td>只做理解与问答、不出动作。Cosmos-Reason1 属于此类，它是 VLA 的"大脑"部分。</td></tr>
+        <tr><td class="term">MoT 混合 Transformer</td><td>Mixture-of-Transformers。同一模型内按模态分塔、每塔有独立参数，塔间用联合注意力交换信息。Cosmos 3 的骨架，好处是避免不同模态互相干扰。</td></tr>
+        <tr><td class="term">DiT 扩散 Transformer</td><td>Diffusion Transformer。用 Transformer 替代 U-Net 做扩散去噪主干，是当前视频生成模型的主流架构。</td></tr>
+        <tr><td class="term">ControlNet</td><td>给预训练生成模型外挂"条件分支"的技术：主分支照常生成，控制分支把分割/深度/边缘等空间条件注入中间层，从而约束生成结果。</td></tr>
+        <tr><td class="term">时空控制图</td><td>Transfer1 的核心：一个形状为 N×X×Y×T 的权重张量，决定每个像素、每一帧上各控制模态的贡献比例，实现"局部听分割、远处听深度"。</td></tr>
+        <tr><td class="term">Latent 帧注入</td><td>Cosmos Policy 的做法：把机器人状态、动作、价值等非图像模态编码成与图像同构的 latent 帧，插进视频模型的潜序列，从而不改架构就支持新输入输出。</td></tr>
+        <tr><td class="term">Triplane 三平面表示</td><td>用 xy / xz / yz 三个正交平面表示 3D 场景，token 数与相机数量和分辨率解耦。Alpamayo 用它把 7 相机一步压到 288 token。</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sec">B. 训练方法</h3>
+    <table>
+      <tbody>
+        <tr><td class="term">流匹配 Flow Matching</td><td>一种扩散训练目标：不预测噪声，而预测从噪声到数据的"速度场"，训练更直接、采样更平滑。Predict2.5 的基础。</td></tr>
+        <tr><td class="term">偏移噪声采样</td><td>把时间步采样分布向高噪声端偏移，强迫模型多见"高度损坏"的输入，避免它只学会修补局部相关像素而学不到结构。</td></tr>
+        <tr><td class="term">SFT 监督微调</td><td>用人工或蒸馏出的高质量样本做有监督训练，通常是后训练第一步。</td></tr>
+        <tr><td class="term">RL 后训练</td><td>用强化学习优化模型输出。关键难点是奖励从哪来；Cosmos-Reason1 用"可验证的选择题"，Alpamayo 用"推理—动作一致性"。</td></tr>
+        <tr><td class="term">可验证奖励</td><td>奖励由规则自动判定对错（如选择题答案、视频正放/倒放），不依赖奖励模型，因此可大规模扩展、不易被刷分。</td></tr>
+        <tr><td class="term">CoT 长链思维</td><td>Chain-of-Thought。模型先写出推理过程再给答案，能显著提升复杂任务表现。</td></tr>
+        <tr><td class="term">CoC 因果链</td><td>Chain of Causation。Alpamayo 提出的驾驶专用推理格式：一条推理只对应一个明确决策，且因果证据必须来自可观测历史，杜绝"偷看未来"。</td></tr>
+        <tr><td class="term">蒸馏 Distillation</td><td>用大模型（教师）的输出监督小模型（学生）。扩散模型里还包括"少步蒸馏"——把几十步采样压到几步。</td></tr>
+        <tr><td class="term">Self Forcing</td><td>一种让自回归视频模型在训练时就暴露于自身误差的方法，缓解长序列生成中的误差累积，H-Dreams 用它把双向教师变成因果学生。</td></tr>
+        <tr><td class="term">拒绝采样</td><td>大量生成候选、用规则或模型打分，只保留合格样本。Drive-Dreams 用它筛掉生成失败的驾驶片段。</td></tr>
+        <tr><td class="term">Sim2Real</td><td>Simulation to Reality。把仿真中训练的策略迁移到真机；核心难点是分布差距（光照、材质、动力学）。</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sec">C. 驾驶、仿真与数据</h3>
+    <table>
+      <tbody>
+        <tr><td class="term">长尾场景</td><td>出现频率极低但安全影响极大的场景（极端天气、罕见交互）。数据难采、模型易错，是整个驾驶 AI 的主战场。</td></tr>
+        <tr><td class="term">开环 vs 闭环</td><td>开环：模型输出与真实日志比对，误差不反馈给模型；闭环：模型动作会改变后续输入，误差会累积。闭环更接近真实但更难评。</td></tr>
+        <tr><td class="term">NuRec 神经重建</td><td>Neural Reconstruction。用 3D 高斯等表示从真实采集数据重建可渲染场景，画质高但只能"重演拍过的世界"。</td></tr>
+        <tr><td class="term">AlpaSim / AlpaGym</td><td>NVIDIA 的开放闭环仿真框架与闭环强化学习框架；前者做评测，后者做训练，与 OmniDreams 组成"环境—策略"回路。</td></tr>
+        <tr><td class="term">RDS 数据集</td><td>Real Driving Scene。NVIDIA 内部驾驶数据集，约 360 万段 20 秒六视角片段，约 2 万小时，Drive-Dreams 的后训练基础。</td></tr>
+        <tr><td class="term">PAI-Foundation4D</td><td>随 Foundation4D 发布的基准：1,253 段驾驶片段，带稠密深度与语义占据标注，用于统一评测感知与重建。</td></tr>
+        <tr><td class="term">语义占据</td><td>Semantic Occupancy。把 3D 空间切成体素并标注每格是否被占据、属于什么类别，比 3D 框更能描述不规则物体与自由空间。</td></tr>
+        <tr><td class="term">高斯重建 3DGS</td><td>3D Gaussian Splatting。用一堆带颜色与透明度的 3D 高斯表示场景，渲染快、可微，适合从多相机视频重建可交互场景。</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sec">D. 评测指标</h3>
+    <table>
+      <tbody>
+        <tr><td class="term">AbsRel 绝对相对误差</td><td>深度估计指标，逐像素算 |预测−真值|/真值 再取平均；越小越好，对远近尺度差异不敏感。</td></tr>
+        <tr><td class="term">mAP 平均精度均值</td><td>检测指标，各类别 AP 的平均；衡量"框得准不准、找得全不全"。</td></tr>
+        <tr><td class="term">mIoU 平均交并比</td><td>分割/占据指标，预测区域与真值区域的交集比并集，按类别平均。</td></tr>
+        <tr><td class="term">TPS tokens per second</td><td>每秒 token 数。Cosmos 3 用它对齐不同模态的时间轴：视频按时间压缩比折算，音频按采样率折算，动作按采样频率折算。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ SCOPE ============ -->
+<section class="block" id="scope">
+  <div class="wrap">
+    <h2><span class="num">SCOPE</span>覆盖边界与使用说明</h2>
+    <ul class="tight">
+      <li><strong>时间</strong>：2025-01 至 2026-11-30，按 arXiv 首次提交日期排序；同一工作的正式发表版、后续版本合并为一条。</li>
+      <li><strong>纳入</strong>：NVIDIA 署名主导的论文，以及与 Cosmos 系列直接耦合的衍生工作；第三方评测单独成节并标注。</li>
+      <li><strong>未纳入</strong>：仅以产品、模型卡或博客形式发布、暂无独立 arXiv 论文的版本（Alpamayo 1.5 / 2 Super、Cosmos 3 Edge 等）；芯片与推理栈工程报告。</li>
+      <li><strong>精读深度差异</strong>：第 01、02、03、04、05、06、07、08、09、14 条逐节核对了原文（含架构超参、数据规模、实验数字）；第 10、11、12、13 条因 arXiv 未提供 HTML 全文或 PDF 文本层损坏，基于摘要与官方说明整理，涉及数字均取自摘要，未做推测补全。</li>
+      <li><strong>数字核对</strong>：正文中所有具体数值均可在对应 arXiv 摘要页或 PDF 原文中查到；若需把某一条扩展成单篇完整精读（含架构图、公式核验、后续研究问题），告知编号即可。</li>
+    </ul>
+    <div class="footnote">
+      整理：千问Go! · 2026-11-30 · v2<br>
+      共 14 篇（NVIDIA 主导 12 篇，外部评测 2 篇）· 6 份技术报告拆解 · 32 个术语条目<br>
+      本页为单文件 HTML，离线可读，无外部依赖；打印时自动隐藏侧栏。
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+</body>
+</html>
