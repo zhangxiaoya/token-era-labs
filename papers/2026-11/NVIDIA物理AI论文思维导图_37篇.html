@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NVIDIA 物理 AI 37 篇论文 · 交互思维导图</title>
+<style>
+  :root{
+    --ink:#16222c; --muted:#5d6f7c; --line:#e3ded4; --bg:#f6f4ef; --card:#fff;
+    --c-core:#10527f; --c-core-bg:#e8f0f6;
+    --c-tool:#0e7a5f; --c-tool-bg:#e6f2ee;
+    --c-third:#8a5a12; --c-third-bg:#f8f0e1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+  header{padding:34px 32px 26px;background:linear-gradient(160deg,#0d3752,#10527f 60%,#0c6b58 140%);color:#fff}
+  header h1{font-family:Georgia,"Songti SC",serif;font-size:28px;margin:0 0 8px;line-height:1.3}
+  header p{margin:0;font-size:13.5px;opacity:.85}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 32px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .toolbar input{flex:1 1 220px;min-width:180px;padding:8px 12px;border:1px solid #cfd8de;border-radius:7px;font-size:13.5px;outline:none}
+  .toolbar input:focus{border-color:var(--c-core);box-shadow:0 0 0 3px rgba(16,82,127,.1)}
+  .chip{padding:6px 12px;border:1px solid #cfd8de;border-radius:20px;font-size:12.5px;cursor:pointer;user-select:none;background:#fff;color:var(--muted)}
+  .chip.on{background:var(--c-core);border-color:var(--c-core);color:#fff}
+  .chip[data-layer="工具"].on{background:var(--c-tool);border-color:var(--c-tool)}
+  .chip[data-layer="第三方"].on{background:var(--c-third);border-color:var(--c-third)}
+  .zoom{display:flex;gap:4px;margin-left:auto}
+  .zoom button{width:32px;height:32px;border:1px solid #cfd8de;background:#fff;border-radius:7px;cursor:pointer;font-size:15px;color:var(--muted)}
+  .zoom button:hover{border-color:var(--c-core);color:var(--c-core)}
+  .map-wrap{margin:0;padding:0;background:#fbfaf7;border-bottom:1px solid var(--line);overflow:auto;cursor:grab;max-height:78vh}
+  .map-wrap.dragging{cursor:grabbing}
+  .map-wrap svg{display:block;margin:0 auto;height:auto;transition:width .12s ease}
+  .hint{font-size:12px;color:var(--muted);padding:8px 32px 12px;background:#fbfaf7;border-bottom:1px solid var(--line)}
+  .hint b{color:var(--c-core);font-weight:600}
+  main{max-width:1040px;margin:0 auto;padding:26px 24px 80px}
+  .sec-title{font-family:Georgia,"Songti SC",serif;font-size:21px;margin:8px 0 4px}
+  .sec-sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+  .groups a{font-size:12.5px;color:var(--c-core);text-decoration:none;border:1px solid #d7e1e8;background:#fff;padding:4px 10px;border-radius:6px}
+  .groups a:hover{background:var(--c-core-bg)}
+  article.card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:18px 20px 14px;margin:14px 0;scroll-margin-top:70px}
+  article.card:target{border-color:var(--c-core);box-shadow:0 0 0 3px rgba(16,82,127,.12)}
+  .chead{display:flex;gap:12px;align-items:flex-start}
+  .cnum{font-family:Georgia,serif;font-size:12.5px;color:#fff;background:var(--c-core);border-radius:5px;padding:2px 7px;margin-top:4px}
+  article.card[data-layer="工具"] .cnum{background:var(--c-tool)}
+  article.card[data-layer="第三方"] .cnum{background:var(--c-third)}
+  .chead h3{font-family:Georgia,"Songti SC",serif;font-size:16.5px;margin:0 0 2px;line-height:1.4}
+  .chead .zh{margin:0;color:var(--muted);font-size:12.8px}
+  .badge{margin-left:auto;flex:0 0 auto;font-size:11.5px;padding:2px 8px;border-radius:20px;background:var(--c-core-bg);color:var(--c-core);white-space:nowrap}
+  article.card[data-layer="工具"] .badge{background:var(--c-tool-bg);color:var(--c-tool)}
+  article.card[data-layer="第三方"] .badge{background:var(--c-third-bg);color:var(--c-third)}
+  .cmeta{font-size:12px;color:var(--muted);margin:10px 0 8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+  .cmeta a{color:var(--c-core);text-decoration:none}
+  .cmeta a:hover{text-decoration:underline}
+  article.card ul{margin:0 0 10px 18px;padding:0}
+  article.card li{font-size:13.4px;margin-bottom:5px;color:#28353f}
+  .back{font-size:12px;color:var(--muted);text-decoration:none}
+  .back:hover{color:var(--c-core)}
+  .node{cursor:pointer}
+  .node text{pointer-events:none}
+  .node rect{transition:filter .15s,opacity .15s}
+  .node:hover rect{filter:drop-shadow(0 2px 6px rgba(16,82,127,.3))}
+  .dim{opacity:.16}
+  .hidden{display:none}
+  footer{max-width:1040px;margin:0 auto;padding:0 24px 60px;font-size:12.3px;color:var(--muted)}
+  @media print{ .toolbar,.hint{display:none} .map-wrap{max-height:none;overflow:visible} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NVIDIA 物理 AI · 世界模型 · 智能辅助驾驶</h1>
+  <p>37 篇论文交互思维导图 · 2025-01 — 2026-11 · 点击任意节点跳到对应详解</p>
+</header>
+
+<div class="toolbar">
+  <input id="search" type="search" placeholder="搜索标题、arXiv 编号、关键词…">
+  <span class="chip on" data-layer="核心">NVIDIA 核心 12</span>
+  <span class="chip on" data-layer="工具">工具链 6</span>
+  <span class="chip on" data-layer="第三方">第三方 19</span>
+  <div class="zoom">
+    <button id="zoomOut" title="缩小">−</button>
+    <button id="zoomReset" title="原始大小">1:1</button>
+    <button id="zoomIn" title="放大">+</button>
+  </div>
+</div>
+
+<div class="map-wrap" id="mapWrap">
+  <svg id="mindmap" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div class="hint"><b>操作：</b>滚轮或 +/− 缩放；按住空白处拖动；点击节点跳转到下方详解；顶部搜索与筛选可高亮定位。</div>
+
+<main id="detail">
+  <h2 class="sec-title">逐篇详解</h2>
+  <p class="sec-sub">共 37 条。每条给三句：做了什么、怎么做的、结论或关键数字。</p>
+  <div class="groups" id="quicknav"></div>
+  <div id="cards"></div>
+</main>
+
+<footer>
+  整理：千问Go! · 2026-11-30 · 口径：NVIDIA 核心 12 + 工具链 6 + 第三方生态 19。<br>
+  第三方条目多为 2026 年 11 月 AlpaSim 闭环挑战赛参赛报告或基于 Cosmos 的研究工作，引用权重低于核心组。GatedVLA 未取到独立 arXiv 编号，标注为“—”。
+</footer>
+
+<script>
+const BRANCHES = [
+  {key:'B1', name:'世界模型底座', color:'#10527f'},
+  {key:'B2', name:'驾驶感知与策略', color:'#1b6a8f'},
+  {key:'B3', name:'驾驶仿真与安全', color:'#0e7a5f'},
+  {key:'B4', name:'具身与机器人', color:'#5b4b8a'},
+  {key:'B5', name:'生成资产与变体', color:'#8a5a12'},
+  {key:'B6', name:'基准与行业生态', color:'#7a4a6b'}
+];
+
+const PAPERS = [
+ {n:1,short:'Cosmos 平台',title:'Cosmos World Foundation Model Platform for Physical AI',zh:'面向物理 AI 的世界基础模型平台',arxiv:'2501.03575',date:'2025-01-07',layer:'核心',branch:'B1',
+  pts:['把“世界基础模型”定义成可微调底座，而不是成品模型。','平台四件套：视频清洗管线、预训练 WFM、视频 tokenizer、后训练配方。','从 2,000 万小时原始视频抽出约 1 亿条 2–60 秒片段，扩散与自回归两条路线并行。']},
+ {n:2,short:'Reason1',title:'Cosmos-Reason1: From Physical Common Sense to Embodied Reasoning',zh:'从物理常识到具身推理',arxiv:'2503.15558',date:'2025-03-18',layer:'核心',branch:'B1',
+  pts:['用两套本体定义能力：常识按空间/时间/基础物理拆 16 类，具身按 4 能力 × 5 主体。','8B 与 56B 两档，视觉编码器 + 投影层 + Mamba-MLP-Transformer 主干。','RL 用可验证选择题（含打乱 patch、判断正放倒放），不依赖奖励模型。']},
+ {n:3,short:'Transfer1',title:'Cosmos-Transfer1: Conditional World Generation with Adaptive Multimodal Control',zh:'自适应多模态控制的条件世界生成',arxiv:'2503.14492',date:'2025-03-18',layer:'核心',branch:'B1',
+  pts:['核心是时空控制图 w∈R^{N×X×Y×T}，逐像素逐帧决定听哪个模态。','各控制分支分开训练、推理时融合，省显存且可随时增删模态。','自建 TransferBench 600 样本（机器人/驾驶/第一视角各 200）。']},
+ {n:4,short:'Drive-Dreams',title:'Cosmos-Drive-Dreams: Scalable Synthetic Driving Data Generation',zh:'用世界模型规模化生成驾驶数据',arxiv:'2506.09042',date:'2025-06-10',layer:'核心',branch:'B2',
+  pts:['在 RDS（约 360 万段 20 秒六视角片段、约 2 万小时）上后训练出四个驾驶专用模型。','流水线含提示词重写与拒绝采样，按 1:7 扩增合成片段。','3D 车道检测在 2k 真实片段时 +6.0%，雾天最多 +9.4%。']},
+ {n:5,short:'Predict2.5',title:'World Simulation with Video Foundation Models for Physical AI',zh:'用视频基础模型做物理 AI 世界仿真',arxiv:'2511.00062',date:'2025-10-28',layer:'核心',branch:'B1',
+  pts:['流匹配统一 Text2World / Image2World / Video2World，预测速度场而非噪声。','2B（32 层/2048 维）与 14B（36 层/5120 维），Reason1 作文本编码器。','Transfer2.5 体积约为 Transfer1 的 1/3.5，保真度与长时程更强。']},
+ {n:6,short:'Alpamayo-R1',title:'Alpamayo-R1: Bridging Reasoning and Action Prediction',zh:'打通推理与动作预测的驾驶 VLA',arxiv:'2511.00088',date:'2025-10-30',layer:'核心',branch:'B2',
+  pts:['CoC 数据把样本拆成“决策 + 关键因子 + 因果链”，决策封闭集纵向 7 类、横向 8 类。','关键帧切断历史与未来，强制证据只来自可观测窗口，杜绝因果混淆。','规划精度最高 +12%，闭环近碰率 −35%；RL 使推理质量 +45%、一致性 +37%。']},
+ {n:7,short:'Cosmos Policy',title:'Cosmos Policy: Fine-Tuning Video Models for Visuomotor Control',zh:'把视频模型微调成机器人策略',arxiv:'2601.16163',date:'2026-01',layer:'核心',branch:'B4',
+  pts:['latent 帧注入：把本体感知、动作块、未来状态、价值编码成 latent 帧插入序列。','三相机场景共 11 个 latent 帧，按 (s,a,s′,V(s′)) 排列，单阶段后训练不改架构。','LIBERO 98.5%、RoboCasa 67.1%，真实双臂任务优于同数据微调的 VLA。']},
+ {n:8,short:'Cosmos 3',title:'Cosmos 3: Omnimodal World Models for Physical AI',zh:'面向物理 AI 的全模态世界模型',arxiv:'2606.02800',date:'2026-06',layer:'核心',branch:'B1',
+  pts:['MoT 双塔：reasoner 与 generator 每层参数独立，双流联合注意力交换信息。','三档规模：Edge 4B（2B 稠密）、Nano 16B（8B 稠密）、Super 64B（32B 稠密）。','位置编码按 TPS 调制时间轴，统一语言、图像、视频、音频与动作。']},
+ {n:9,short:'OmniDreams',title:'NVIDIA OmniDreams: Real-Time Generative World Model for Closed-Loop AV Simulation',zh:'实时生成式闭环驾驶仿真',arxiv:'2606.03159',date:'2026-06-02',layer:'核心',branch:'B3',
+  pts:['以 Cosmos 扩散模型为底座，2.1 万小时驾驶数据做中期与后训练。','以过去帧、仿真器状态、即时动作为条件自回归生成多视角视频。','与 Alpamayo 1 + AlpaSim 组成闭环；WAM 形态在 NuRec 数据上超过 Alpamayo 1.5。']},
+ {n:10,short:'H-Dreams',title:'Cosmos-H-Dreams: Real-Time Generative Physics Simulation for Surgical Robotics',zh:'手术机器人实时生成式仿真',arxiv:'2608.24199',date:'2026-08-25',layer:'核心',branch:'B4',
+  pts:['从 Open-H-Embodiment 微调的多形态手术世界模型出发，按术式后训练。','用 Self Forcing 把双向教师蒸馏成因果少步学生，支持流式生成。','单张 RTX PRO 6000 Blackwell 上约 160 推理帧每秒，控制器无关。']},
+ {n:11,short:'Foundation4D',title:'Foundation4D: Unified Perception and Reconstruction for AV',zh:'统一感知与重建基础模型',arxiv:'2610.30340',date:'2026-10-21',layer:'核心',branch:'B3',
+  pts:['共享主干用因子化时空注意力融合跨相机与跨时间观测，一个模型出四类结果。','位姿图优化精修轨迹，跨窗口拼接目标轨迹保证长序列一致。','联合训练检测+几何+占据使 mAP +1.2；几何+检测使平移误差 −13.4%。']},
+ {n:12,short:'交互式仿真',title:'Interactive World Simulation with Cosmos for Physical AI',zh:'把世界模型变成可交互环境',arxiv:'2611.06627',date:'2026-11-04',layer:'核心',branch:'B1',
+  pts:['两种模式：模型直接预测动作的视觉后果，或只渲染外部物理引擎维护的状态。','演示覆盖相机导航、机器人操作、可控视频转换、多视角驾驶仿真。','代码与权重开源，与 Cosmos 3 Nano 四款模型配套交付。']},
+ {n:13,short:'Instant NuRec',title:'Instant NuRec: Feed-Forward 3D Gaussian Reconstruction for Driving Scene Simulation',zh:'前馈高斯重建用于驾驶仿真',arxiv:'2607.14203',date:'2026-07',layer:'工具',branch:'B3',
+  pts:['解决 NuRec 逐场景调优、速度慢的问题，改为前馈一次重建。','Waymo 上 PSNR 比最强基线高 2.01 dB。','深度集成进 NuRec，兼容 AlpaSim 闭环仿真。']},
+ {n:14,short:'Instant LiDAR',title:'Instant LiDAR: Feed-Forward Gaussian Reconstruction for LiDAR Simulation',zh:'LiDAR 前馈高斯重建',arxiv:'2611.32042',date:'2026-11-24',layer:'工具',branch:'B3',
+  pts:['高斯尺度按 LiDAR 采样特性适配，多帧合并成覆盖整段 log 的资产。','比 NuRec 重建快约 46 倍（PAI）、70 倍（Waymo）。','下游 3D 检测精度与重建式方案相当。']},
+ {n:15,short:'Isaac Lab',title:'Isaac Lab: A GPU-Accelerated Simulation Framework for Multi-Modal Robot Learning',zh:'GPU 加速的机器人学习仿真框架',arxiv:'2511.04831',date:'2025-11',layer:'工具',branch:'B4',
+  pts:['Isaac Gym 的继任者，把 GPU 原生并行物理推进到多模态学习阶段。','高保真并行物理 + 照片级渲染 + 模块化环境组合。','面向大规模机器人策略训练的基础设施。']},
+ {n:16,short:'GR00T N1',title:'GR00T N1: An Open Foundation Model for Generalist Humanoid Robots',zh:'通用人形机器人开放基础模型',arxiv:'2503.14734',date:'2025-03',layer:'工具',branch:'B4',
+  pts:['双系统架构：慢思考的视觉语言推理 + 快执行的动作生成。','用异构数据（真实、仿真、人类视频）联合训练。','开放权重，作为人形机器人通用底座。']},
+ {n:17,short:'Edify 3D',title:'Edify 3D: Scalable High-Quality 3D Asset Generation',zh:'可扩展的高质量 3D 资产生成',arxiv:'2411.07135',date:'2024-11',layer:'工具',branch:'B5',
+  pts:['先用扩散模型生成多视角 RGB 与法线图。','再由多视角观测重建形状、纹理与 PBR 材质。','为仿真与数字内容提供可批量生成的 3D 资产。']},
+ {n:18,short:'Audio2Face-3D',title:'Audio2Face-3D: Audio-driven Realistic Facial Animation',zh:'音频驱动的真实面部动画',arxiv:'2508.16401',date:'2025-08',layer:'工具',branch:'B5',
+  pts:['从音频直接驱动面部表情与口型，面向实时交互数字人。','报告披露数据采集、网络结构、重定向方法与评测指标。','用于虚拟人与交互式 avatar 场景。']},
+ {n:19,short:'Foresight 评测',title:'Foresight at the Event Boundary: Evaluating Physical Prediction in Video World Models',zh:'事件边界处的物理预测评测',arxiv:'2609.36531',date:'2026-09-29',layer:'第三方',branch:'B3',
+  pts:['用 62 段受控自由落体录像扩成 124 个片段，带真值轨迹。','把预测拆成三件事：是否产出后果、时点是否正确、运动是否物理成立。','Runway/Veo 触发率 >93% 但常迟到；Cosmos-Predict2.5 与 MAGI-1 几乎不产出后果。']},
+ {n:20,short:'Intralogistics',title:'Physical AI for Intralogistics: Benchmarking the NVIDIA Sim-to-Real Ecosystem',zh:'工业移动机器人 Sim2Real 基准',arxiv:'2610.28432',date:'2026-10-20',layer:'第三方',branch:'B6',
+  pts:['把 COMPASS 基准扩展到差速 iw.hub 与全向人形平台 HMP 两种形态。','搭建 Idealworks 研发中心数字孪生，对比有/无 Cosmos sim-to-real 变体。','策略部署到 Jetson AGX Xavier，在真实厂房验证。']},
+ {n:21,short:'AXE',title:'AXE: AlpaSim E2E Closed Loop Challenge Technical Report',zh:'AlpaSim 闭环挑战赛技术报告',arxiv:'2611.30511',date:'2026-11-23',layer:'第三方',branch:'B2',
+  pts:['完整链路：数据清洗、HDMap 自动标注、模仿学习、仿真 RL。','规划采用候选轨迹筛选，按碰撞、可行驶区域与进度打分。','在 NuRec 与 PAI-AV 数据上训练。']},
+ {n:22,short:'AlpaSafe',title:'AlpaSafe: Risk-Aware Trajectory Selection for VLA Models',zh:'面向驾驶 VLA 的风险感知轨迹选择',arxiv:'2611.28509',date:'2026-11-20',layer:'第三方',branch:'B3',
+  pts:['用两个风险 logit 过滤候选轨迹，再从剩余候选中选最高分。','不增加 rollout、不重新训练 VLA，属于推理期轻量改造。','525 个 AlpaSim 场景上优于 Alpamayo 默认首样本规则。']},
+ {n:23,short:'Pisco Sour',title:'Pisco Sour: Blending Distillation and Demonstrations for End-to-End Driving',zh:'蒸馏与人类演示混合的端到端驾驶',arxiv:'2611.37909',date:'2026-11-27',layer:'第三方',branch:'B2',
+  pts:['教师蒸馏提供密集监督，人类演示纠正学生继承的坏习惯。','在 AlpaSim 中把 68M TransFuser 的每违规里程从 1.7 提到 3.1 km。','10B FlashDrive 从 0.9 提到 5.6 km。']},
+ {n:24,short:'Argus',title:'Argus: From Rasterized-Camera Self-Play to Real-Camera Driving',zh:'从栅格相机自博弈到真实相机驾驶',arxiv:'2611.37876',date:'2026-11-27',layer:'第三方',branch:'B6',
+  pts:['在栅格化相机空间做自博弈强化学习，降低对真实相机数据的依赖。','仅用 2.2 小时重建相机视角做对齐，即超过 AlpaSim PAI 上训练 1,800 小时的相机规划器。','对齐 25 小时后闭环表现进一步提升。']},
+ {n:25,short:'DRIFT',title:'DRIFT: Detachable Reasoning for Runtime-Flexible End-to-End Driving',zh:'可拆卸推理的端到端驾驶',arxiv:'2611.24719',date:'2026-11-18',layer:'第三方',branch:'B3',
+  pts:['把推理模块做成运行时可插拔，按算力预算决定是否启用。','在 NAVSIM 与 AlpaSim 上以更低计算成本取得有竞争力结果。','指向“推理不是永远需要”的工程观点。']},
+ {n:26,short:'SuperGlance',title:'SuperGlance: Driving at a Glance with a Vision-Language Model',zh:'一眼完成的驾驶视觉语言模型',arxiv:'2611.19138',date:'2026-11-13',layer:'第三方',branch:'B2',
+  pts:['单次前向直接出规划，不做多步解码。','GPU 时间 84 ms，比 Qwen-Drive-1.0 快 6 倍。','在 NAVSIM、PAI-AV、WOD-E2E 上表现不弱于基线。']},
+ {n:27,short:'Lao Siji',title:'Lao Siji: Adapting openpilot to Closed-Loop E2E Driving in Neural Reconstruction',zh:'把 openpilot 改造成闭环端到端驾驶',arxiv:'2611.19922',date:'2026-11-15',layer:'第三方',branch:'B3',
+  pts:['冻结 openpilot 视觉编码器，只微调策略层以适配神经重建闭环。','在 2026 NVIDIA AlpaSim 挑战赛中排名第三。','证明生产级 L2 模型可作为端到端研究的强起点。']},
+ {n:28,short:'DriveFoundry',title:'DriveFoundry: Co-Evolving Data and Model for Closed-Loop Iteration',zh:'数据与模型协同演化的闭环迭代',arxiv:'2611.11532',date:'2026-11-08',layer:'第三方',branch:'B2',
+  pts:['把数据生产与模型训练放进同一个闭环，按收益/成本自适应分配推理。','PhysicalAI 上 9B 模型取得最低 ADE@1。','AlpaSim 上超过 Alpamayo 1.5，近碰与越界率低于 34B 的 Alpamayo 2 Super。']},
+ {n:29,short:'FIVE-VLA',title:'FIVE-VLA: Fast and Effective Autonomous Driving with Recurrent Action Memory',zh:'带循环动作记忆的快速 VLA',arxiv:'2609.18623',date:'2026-09-16',layer:'第三方',branch:'B4',
+  pts:['引入循环动作记忆，让模型跨帧保持动作连续性。','目标是在不显著增加算力的前提下提升驾驶表现。','属于 VLA 效率与记忆机制方向的工作。']},
+ {n:30,short:'FlashDrive',title:'FlashDrive: Flash Vision-Language-Action Inference for Autonomous Driving',zh:'驾驶 VLA 的极速推理',arxiv:'2608.12932',date:'2026-08',layer:'第三方',branch:'B2',
+  pts:['以 Alpamayo 1.5-10B 为主要试验台做推理加速。','端到端延迟从 717 ms 降到 151 ms。','说明大 VLA 的实时化瓶颈主要在推理工程而非模型能力。']},
+ {n:31,short:'GatedVLA',title:'GatedVLA with Camera-Based Emergency Braking (AlpaSim Challenge Report)',zh:'带门控与视觉紧急制动的 VLA',arxiv:'—',date:'2026-11-01',layer:'第三方',branch:'B6',
+  pts:['Qwen-Drive-1.0-4B 作视觉语言主干，配逐层流匹配动作专家。','输出 2.5 秒时域的加速度与曲率控制。','对动作专家交叉注意力施加软视觉掩码，并加基于相机的紧急制动。']},
+ {n:32,short:'X2Real',title:'X2Real: an eXtensive simulation benchmark for real-world generalist policies',zh:'面向真实世界通用策略的仿真基准',arxiv:'2609.27449',date:'2026-09-23',layer:'第三方',branch:'B4',
+  pts:['构建覆盖多任务、多形态的仿真到真机评测基准。','用于衡量通用策略在真实世界的外推能力。','补上“仿真分数高但真机失效”的评测缺口。']},
+ {n:33,short:'Sparse-WAM',title:'Sparse-WAM: Accelerating World Action Models via Action-Guided Sparse Imagination',zh:'动作引导稀疏想象加速世界-动作模型',arxiv:'2609.38984',date:'2026-09-30',layer:'第三方',branch:'B4',
+  pts:['用动作引导的稀疏想象替代全画面逐帧推演。','在保持控制质量的同时降低世界模型的计算量。','对应世界-动作模型落地时的实时性痛点。']},
+ {n:34,short:'CASCADE',title:'CASCADE: A Spatio-Temporal-Causal Reasoning Representation and Dataset for Driving',zh:'驾驶时空因果推理表示与数据集',arxiv:'2609.07094',date:'2026-09-07',layer:'第三方',branch:'B5',
+  pts:['提出面向驾驶的时空因果推理表示。','配套构建带因果结构标注的数据集。','与 Alpamayo 的 CoC 思路同向，但更强调时空因果的显式建模。']},
+ {n:35,short:'RiskWorld',title:'RiskWorld: Risk-Aware World Modeling with Flow-Guided Occupancy Evolution',zh:'风险感知的世界建模与占据演化',arxiv:'2609.18442',date:'2026-09-16',layer:'第三方',branch:'B5',
+  pts:['用流引导的占据演化预测未来空间风险分布。','把风险预测接入选择性轨迹规划。','在安全关键场景中优先保证不碰撞而非一味追求进度。']},
+ {n:36,short:'ZimaBlue',title:'ZimaBlue: Evolving Generalizable World Action Models through Scalable Video Pre-training',zh:'用可扩展视频预训练演化通用世界-动作模型',arxiv:'2609.00188',date:'2026-08-31',layer:'第三方',branch:'B5',
+  pts:['以大规模视频预训练为起点演化世界-动作模型。','强调跨任务、跨形态的泛化能力。','与 Cosmos 3 的 WAM 路线形成外部对照。']},
+ {n:37,short:'Smart Spaces',title:'Physical AI Smart Spaces: A Large-Scale Benchmark for Multi-Camera 3D Perception',zh:'智能空间多相机 3D 感知基准',arxiv:'2610.02580',date:'2026-10-01',layer:'第三方',branch:'B6',
+  pts:['面向楼宇、仓储等智能空间的多相机 3D 感知评测。','提供大规模、多视角、多场景的标注数据。','补足驾驶之外物理 AI 场景的评测空白。']}
+];
+
+/* ---------- 1. 思维导图 ---------- */
+const SVGNS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('mindmap');
+const NODE_W=182, NODE_H=48, LEAF_GAP=60, BRANCH_W=182, BRANCH_H=50;
+
+function el(tag,attrs){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+
+function layout(){
+  const groups=BRANCHES.map(b=>({...b, items:PAPERS.filter(p=>p.branch===b.key)}));
+  const maxLeaves=Math.max(...groups.map(g=>g.items.length));
+  const W=40+groups.length*(BRANCH_W+22);
+  const H=215+maxLeaves*LEAF_GAP;
+  const rootX=W/2-90;
+  return {groups,W,H,rootX};
+}
+
+function draw(){
+  const {groups,W,H,rootX}=layout();
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.setAttribute('width',W);
+  svg.setAttribute('height',H);
+  svg.innerHTML='';
+
+  // root
+  const rootG=el('g',{class:'node'});
+  rootG.appendChild(el('rect',{x:rootX,y:18,width:180,height:62,rx:12,fill:'#10527f'}));
+  const t1=el('text',{x:rootX+90,y:46,'text-anchor':'middle',fill:'#fff','font-size':'15','font-family':'Georgia,serif','font-weight':'700'});
+  t1.textContent='NVIDIA 物理 AI';
+  const t2=el('text',{x:rootX+90,y:66,'text-anchor':'middle',fill:'#cfe2ef','font-size':'11.5'});
+  t2.textContent='37 篇论文 · 六个分支';
+  rootG.appendChild(t1);rootG.appendChild(t2);
+  svg.appendChild(rootG);
+
+  groups.forEach((g,i)=>{
+    const bx=30+i*(BRANCH_W+22), by=120;
+    // root -> branch
+    const path=el('path',{d:`M ${rootX+90} 80 L ${rootX+90} 100 L ${bx+BRANCH_W/2} 100 L ${bx+BRANCH_W/2} 120`,
+      fill:'none',stroke:g.color,'stroke-width':1.6,opacity:.55});
+    svg.appendChild(path);
+
+    // branch box
+    const bg=el('g',{class:'node'});
+    bg.appendChild(el('rect',{x:bx,y:by,width:BRANCH_W,height:BRANCH_H,rx:9,fill:g.color,opacity:.1,stroke:g.color,'stroke-width':1.2}));
+    const bt=el('text',{x:bx+BRANCH_W/2,y:by+22,'text-anchor':'middle','font-size':'12.6','font-weight':'700',fill:g.color});
+    bt.textContent=g.name;
+    const bc=el('text',{x:bx+BRANCH_W/2,y:by+39,'text-anchor':'middle','font-size':'10.5',fill:'#7a8b96'});
+    bc.textContent=g.items.length+' 篇';
+    bg.appendChild(bt);bg.appendChild(bc);
+    svg.appendChild(bg);
+
+    // leaves
+    g.items.forEach((p,j)=>{
+      const ly=200+j*LEAF_GAP;
+      svg.appendChild(el('path',{d:`M ${bx+BRANCH_W/2} ${by+BRANCH_H} L ${bx+BRANCH_W/2} ${ly}`,fill:'none',stroke:g.color,'stroke-width':1.1,opacity:.3}));
+
+      const a=el('a',{href:'#p'+p.n,class:'node','data-n':p.n});
+      const rect=el('rect',{x:bx,y:ly,width:NODE_W,height:NODE_H,rx:8,fill:'#fff',stroke:'#d5dde3','stroke-width':1});
+      const num=el('text',{x:bx+10,y:ly+19,'font-size':'10.5',fill:g.color,'font-weight':'700'});
+      num.textContent=String(p.n).padStart(2,'0');
+      const name=el('text',{x:bx+10,y:ly+36,'font-size':'11.6',fill:'#22303b'});
+      name.textContent=p.short.length>13?p.short.slice(0,13)+'…':p.short;
+      a.appendChild(rect);a.appendChild(num);a.appendChild(name);
+      svg.appendChild(a);
+    });
+  });
+}
+
+/* ---------- 2. 详解卡片 ---------- */
+function renderCards(){
+  const wrap=document.getElementById('cards');
+  wrap.innerHTML=PAPERS.map(p=>`
+    <article class="card" id="p${p.n}" data-layer="${p.layer}" data-n="${p.n}">
+      <div class="chead">
+        <span class="cnum">${String(p.n).padStart(2,'0')}</span>
+        <div><h3>${p.title}</h3><p class="zh">${p.zh}</p></div>
+        <span class="badge">${p.layer}</span>
+      </div>
+      <p class="cmeta">arXiv ${p.arxiv==='—'?'编号未取到':p.arxiv} · ${p.date} · <a href="${p.arxiv==='—'?'#':'https://arxiv.org/abs/'+p.arxiv}" ${p.arxiv==='—'?'':'target="_blank" rel="noopener"'}>${p.arxiv==='—'?'暂无链接':'打开论文'}</a></p>
+      <ul>${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul>
+      <a class="back" href="#mapWrap">↑ 回到大图</a>
+    </article>`).join('');
+
+  document.getElementById('quicknav').innerHTML=BRANCHES.map(b=>{
+    const items=PAPERS.filter(p=>p.branch===b.key);
+    return `<a href="#p${items[0].n}">${b.name}（${items.length}）</a>`;
+  }).join('');
+}
+
+/* ---------- 3. 交互 ---------- */
+let zoom=1;
+function applyZoom(){ svg.style.width=(880*zoom)+'px'; }
+function highlight(term){
+  const q=term.trim().toLowerCase();
+  document.querySelectorAll('article.card').forEach(c=>{
+    const p=PAPERS.find(x=>x.n==c.dataset.n);
+    const hit=!q||(p.title+p.zh+p.short+p.arxiv+p.pts.join('')).toLowerCase().includes(q);
+    c.classList.toggle('hidden',!hit);
+  });
+  document.querySelectorAll('#mindmap a.node').forEach(a=>{
+    const p=PAPERS.find(x=>x.n==a.dataset.n);
+    const hit=!q||(p.title+p.zh+p.short+p.arxiv+p.pts.join('')).toLowerCase().includes(q);
+    a.classList.toggle('dim',!hit);
+  });
+}
+function applyLayers(){
+  const on=new Set([...document.querySelectorAll('.chip.on')].map(c=>c.dataset.layer));
+  document.querySelectorAll('article.card').forEach(c=>c.classList.toggle('hidden',!on.has(c.dataset.layer)));
+  document.querySelectorAll('#mindmap a.node').forEach(a=>{
+    const p=PAPERS.find(x=>x.n==a.dataset.n);
+    a.classList.toggle('dim',!on.has(p.layer));
+  });
+}
+document.getElementById('search').addEventListener('input',e=>{
+  const q=e.target.value.trim();
+  if(q){ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); }
+  highlight(q);
+});
+document.querySelectorAll('.chip').forEach(ch=>{
+  ch.addEventListener('click',()=>{
+    ch.classList.toggle('on');
+    document.getElementById('search').value='';
+    applyLayers();
+  });
+});
+document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(2.2,zoom+0.15);applyZoom();};
+document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(0.5,zoom-0.15);applyZoom();};
+document.getElementById('zoomReset').onclick=()=>{zoom=1;applyZoom();};
+
+// 拖拽平移
+const wrap=document.getElementById('mapWrap');
+let down=false,sx=0,sy=0,sl=0,st=0;
+wrap.addEventListener('mousedown',e=>{
+  if(e.target.closest('a'))return;
+  down=true;wrap.classList.add('dragging');sx=e.pageX;sy=e.pageY;sl=wrap.scrollLeft;st=wrap.scrollTop;
+});
+window.addEventListener('mousemove',e=>{
+  if(!down)return;
+  wrap.scrollLeft=sl-(e.pageX-sx);wrap.scrollTop=st-(e.pageY-sy);
+});
+window.addEventListener('mouseup',()=>{down=false;wrap.classList.remove('dragging');});
+wrap.addEventListener('wheel',e=>{
+  if(!e.ctrlKey)return;e.preventDefault();
+  zoom=e.deltaY<0?Math.min(2.2,zoom+0.1):Math.max(0.5,zoom-0.1);applyZoom();
+},{passive:false});
+
+draw();renderCards();applyZoom();</script>
+</body>
+</html>
